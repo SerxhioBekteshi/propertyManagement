@@ -21,7 +21,11 @@ import {
 } from "../../../assets/enums/constants/property";
 // import { MultiSelect } from "../../../components/multi-select";
 import { SingleImageUploader } from "../../../components/upload-image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import {
+  getStreetNameFromCoords,
+  matchStreetOption,
+} from "../../../lib/reverseGeocode";
 import { LocationConfigurationService } from "../../../lib/ListConfiguration";
 import BooleanSelect from "../../../components/boolean-select";
 import { IOption } from "../../../types";
@@ -112,6 +116,28 @@ const PropertyForm = () => {
       setPropertyOwners(res.data ?? []);
     } finally {
       setLoadingContacts(false);
+    }
+  };
+
+  const [streetHint, setStreetHint] = useState<string | null>(null);
+  const geocodeAbort = useRef<AbortController | null>(null);
+
+  const autofillStreet = async (lat: number, lng: number) => {
+    geocodeAbort.current?.abort();
+    const controller = new AbortController();
+    geocodeAbort.current = controller;
+    setStreetHint(null);
+    try {
+      const name = await getStreetNameFromCoords(lat, lng, controller.signal);
+      if (!name) return;
+      const match = matchStreetOption(name, streets);
+      if (match) {
+        setValue("streetId", Number(match.value), { shouldValidate: true });
+      } else {
+        setStreetHint(name);
+      }
+    } catch {
+      // aborted or network failure: leave the street untouched
     }
   };
 
@@ -489,6 +515,12 @@ const PropertyForm = () => {
                     />
                   </div>
                   <ErrorMessage message={error?.message} />
+                  {streetHint && (
+                    <p className="mt-1 text-xs text-slate-500">
+                      Pinned near "{streetHint}", which isn't in your street
+                      list. Use + to add it.
+                    </p>
+                  )}
                 </div>
               )}
             />
@@ -538,6 +570,7 @@ const PropertyForm = () => {
                 onChange={(lat, lng) => {
                   setValue("latitude", lat);
                   setValue("longitude", lng);
+                  autofillStreet(lat, lng);
                 }}
               />
             </div>
