@@ -51,6 +51,8 @@ export default function StreetsPage() {
   return (
     <>
       <BaseTable<StreetsResponseDTO>
+        title="Streets"
+        description="Manage the streets within each zone."
         ref={tableRef}
         onAddClick={onAddClick}
         controller={ENDPOINTS.streets.getAll}
@@ -73,7 +75,7 @@ export default function StreetsPage() {
               width: "fit-content",
             }}
           >
-            <Plus className="mr-2 h-4 w-4" />
+            <Plus className="h-4 w-4" />
             Add Street
           </Button>
         }

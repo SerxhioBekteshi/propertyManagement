@@ -25,7 +25,7 @@ const DrawerOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DrawerPrimitive.Overlay
     ref={ref}
-    className={cn("fixed inset-0 z-50 bg-black/80", className)}
+    className={cn("fixed inset-0 z-50 bg-slate-950/50", className)}
     {...props}
   />
 ));
@@ -42,21 +42,21 @@ const DrawerContent = React.forwardRef<
     <DrawerPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed z-50 flex border bg-background",
+        "fixed z-50 flex border border-slate-200 bg-background shadow-float",
         direction === "bottom" &&
-          "inset-x-0 bottom-0 mt-24 h-auto flex-col rounded-t-[10px]",
+          "inset-x-0 bottom-0 mt-24 h-auto flex-col rounded-t-2xl",
         direction === "top" &&
-          "inset-x-0 top-0 h-auto flex-col rounded-b-[10px]",
+          "inset-x-0 top-0 h-auto flex-col rounded-b-2xl",
         direction === "left" &&
-          "inset-y-0 left-0 h-full flex-col rounded-r-[10px]",
+          "inset-y-0 left-0 h-full flex-col rounded-r-2xl",
         direction === "right" &&
-          "inset-y-0 right-0 h-full flex-col rounded-l-[10px]",
+          "inset-y-0 right-0 h-full flex-col rounded-l-2xl",
         className,
       )}
       {...props}
     >
       {(direction === "bottom" || direction === "top") && (
-        <div className="mx-auto mt-4 h-2 w-[100px] rounded-full bg-muted" />
+        <div className="mx-auto mt-3 h-1.5 w-12 rounded-full bg-slate-200" />
       )}
       {children}
     </DrawerPrimitive.Content>
@@ -93,7 +93,7 @@ const DrawerTitle = React.forwardRef<
   <DrawerPrimitive.Title
     ref={ref}
     className={cn(
-      "text-lg font-semibold leading-none tracking-tight",
+      "text-lg font-semibold leading-tight tracking-tight text-slate-900",
       className,
     )}
     {...props}

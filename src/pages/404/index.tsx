@@ -6,11 +6,13 @@ const Page404 = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-6">
+    <div className="flex min-h-screen items-center justify-center bg-background px-6">
       <div className="text-center max-w-md">
         {/* Icon */}
-        <div className="w-20 h-20 mx-auto mb-6 bg-white border border-slate-200 rounded-2xl flex items-center justify-center shadow-sm">
-          <span className="text-3xl font-bold text-slate-900">404</span>
+        <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-soft">
+          <span className="text-3xl font-semibold tracking-tight text-brand-700">
+            404
+          </span>
         </div>
 
         {/* Title */}
@@ -24,19 +26,13 @@ const Page404 = () => {
 
         {/* Actions */}
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
-          <Button
-            onClick={() => navigate(-1)}
-            className="flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-sm text-slate-700 transition"
-          >
-            <ArrowLeft className="w-4 h-4" />
+          <Button variant="outline" onClick={() => navigate(-1)}>
+            <ArrowLeft className="h-4 w-4" />
             Go back
           </Button>
 
-          <Button
-            onClick={() => navigate("/dashboard")}
-            className="flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-sm transition"
-          >
-            <Home className="w-4 h-4" />
+          <Button onClick={() => navigate("/dashboard")}>
+            <Home className="h-4 w-4" />
             Dashboard
           </Button>
         </div>

@@ -1,8 +1,8 @@
 import {
   ChevronLeft,
   ChevronRight,
-  ArrowLeftCircle,
-  ArrowRightCircle,
+  ChevronsLeft,
+  ChevronsRight,
 } from "lucide-react";
 import { Button } from "../ui/button";
 import { useIsTablet } from "../../hooks/useBreakpoint";
@@ -45,36 +45,41 @@ const TablePagination = <T,>(props: TablePaginationProps<T>) => {
     !loading &&
     !error &&
     totalRows > 0 && (
-      <div className="border-t border-gray-200 bg-white px-4 py-4">
-        <div className="flex gap-3 sm:flex-row sm:items-center xs:justify-between">
-          <div className="flex items-center gap-2 text-sm text-gray-600">
+      <div className="border-t border-slate-100 bg-card px-4 py-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="text-sm text-slate-500">
             <span className="hidden xs:inline">
-              Showing {startIndex + 1} to{" "}
-              {Math.min(startIndex + itemsPerPage, totalRows)} of {totalRows}{" "}
+              Showing{" "}
+              <span className="font-medium text-slate-900">
+                {startIndex + 1}–{Math.min(startIndex + itemsPerPage, totalRows)}
+              </span>{" "}
+              of <span className="font-medium text-slate-900">{totalRows}</span>{" "}
               results
             </span>
             {/* +1 for human-readable display */}
             <span className="xs:hidden">
-              {currentPage + 1} of {totalPages}
+              Page {currentPage + 1} of {totalPages}
             </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-1 sm:justify-end">
             <div className="hidden sm:flex">
               <Button
-                variant="outline"
+                variant="ghost"
                 size="icon"
+                className="h-9 w-9"
                 onClick={() => setCurrentPage(0)}
                 disabled={currentPage === 0 || loading}
                 aria-label="First page"
               >
-                <ArrowLeftCircle className="h-4 w-4" />
+                <ChevronsLeft className="h-4 w-4" />
               </Button>
             </div>
 
             <Button
-              variant="outline"
+              variant="ghost"
               size="icon"
+              className="h-9 w-9"
               onClick={() => setCurrentPage(Math.max(currentPage - 1, 0))}
               disabled={currentPage === 0 || loading}
               aria-label="Previous page"
@@ -82,20 +87,20 @@ const TablePagination = <T,>(props: TablePaginationProps<T>) => {
               <ChevronLeft className="h-4 w-4" />
             </Button>
 
-            <div className="flex gap-1 items-center">
+            <div className="flex items-center gap-1">
               {!isTablet &&
                 pageWindow.map((page) => (
                   <Button
                     key={page}
-                    className={`px-3 py-1 rounded-md text-sm transition-colors ${
-                      page === currentPage
-                        ? "border border-yellow-300 bg-[#FFD700] text-gray-900 hover:bg-[#F6C700]"
-                        : "border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
+                    variant={page === currentPage ? "default" : "ghost"}
+                    className={`h-9 min-w-9 px-3 tabular-nums ${
+                      page === currentPage ? "" : "text-slate-600"
                     }`}
                     size="sm"
                     onClick={() => setCurrentPage(page)}
                     disabled={loading}
                     aria-label={`Go to page ${page + 1}`}
+                    aria-current={page === currentPage ? "page" : undefined}
                   >
                     {/* +1 so buttons show 1-based numbers to the user */}
                     {page + 1}
@@ -104,8 +109,9 @@ const TablePagination = <T,>(props: TablePaginationProps<T>) => {
             </div>
 
             <Button
-              variant="outline"
+              variant="ghost"
               size="icon"
+              className="h-9 w-9"
               onClick={() =>
                 setCurrentPage(Math.min(currentPage + 1, totalPages - 1))
               }
@@ -117,13 +123,14 @@ const TablePagination = <T,>(props: TablePaginationProps<T>) => {
 
             <div className="hidden sm:flex">
               <Button
-                variant="outline"
+                variant="ghost"
                 size="icon"
+                className="h-9 w-9"
                 onClick={() => setCurrentPage(totalPages - 1)}
                 disabled={currentPage === totalPages - 1 || loading}
                 aria-label="Last page"
               >
-                <ArrowRightCircle className="h-4 w-4" />
+                <ChevronsRight className="h-4 w-4" />
               </Button>
             </div>
           </div>

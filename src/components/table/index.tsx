@@ -40,7 +40,7 @@ import {
 import { MoreHorizontal } from "lucide-react";
 import React from "react";
 import { NAVBAR_HEIGHT } from "../../assets/enums/constants/navbar";
-import { useIsTablet } from "../../hooks/useBreakpoint";
+import PageHeader from "../page-header";
 
 export interface ColumnConfig {
   key: string;
@@ -63,6 +63,8 @@ interface BaseTableProps<T, F = any> {
   renderFilters?: (filters: F, onChange: (f: F) => void) => React.ReactNode;
   onReset?: () => void;
   addButton?: React.ReactNode;
+  title?: string;
+  description?: string;
   clickableRow?: boolean;
   navigateToDetails?: (row: T) => void;
   onAddClick?: () => void;
@@ -83,6 +85,8 @@ const BaseTableComponent = <T extends Record<string, any>, F = any>(
     filterMappings,
     renderFilters,
     addButton,
+    title,
+    description,
     clickableRow = false,
     navigateToDetails,
     onAddClick,
@@ -101,7 +105,6 @@ const BaseTableComponent = <T extends Record<string, any>, F = any>(
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toolbarHeight, setToolbarHeight] = useState(0);
-  const isTablet = useIsTablet();
 
   const isStatic = !!staticData;
   const pageRef = useRef(0);
@@ -238,23 +241,32 @@ const BaseTableComponent = <T extends Record<string, any>, F = any>(
     return data.map((row, index) => (
       <motion.tr
         key={index}
-        className="border-b hover:bg-muted/40"
+        className={`group border-b border-slate-100 transition-colors hover:bg-slate-100 ${
+          clickableRow ? "cursor-pointer" : ""
+        }`}
         onClick={() => clickableRow && navigateToDetails?.(row)}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ delay: index * 0.05 }}
+        transition={{ delay: Math.min(index * 0.03, 0.3) }}
       >
         {columns.map((col) => (
           <TableCell key={col.key}>
-            {col.render ? col.render(row[col.key], row) : (row[col.key] ?? "—")}
+            {col.render ? (
+              col.render(row[col.key], row)
+            ) : (
+              (row[col.key] ?? <span className="text-slate-300">—</span>)
+            )}
           </TableCell>
         ))}
         {renderActions && (
-          <TableCell className="sticky right-0 bg-white z-10 text-right">
+          <TableCell className="sticky right-0 z-10 bg-card text-right shadow-[-8px_0_8px_-8px_rgb(23_23_22/0.08)] group-hover:bg-slate-100">
             <div onClick={(e) => e.stopPropagation()}>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button className="p-2 hover:bg-muted rounded-md">
+                  <button
+                    className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 data-[state=open]:bg-slate-100 data-[state=open]:text-slate-700"
+                    aria-label="Row actions"
+                  >
                     <MoreHorizontal size={18} />
                   </button>
                 </DropdownMenuTrigger>
@@ -262,7 +274,7 @@ const BaseTableComponent = <T extends Record<string, any>, F = any>(
                   <DropdownMenuContent
                     align="end"
                     sideOffset={6}
-                    className="z-50 min-w-[160px] bg-white border border-slate-200 rounded-md shadow-lg p-1"
+                    className="z-50 min-w-[170px] rounded-xl border border-slate-200 bg-white p-1 shadow-float animate-in fade-in-0 zoom-in-95"
                   >
                     {renderActions(row)}
                   </DropdownMenuContent>
@@ -276,81 +288,94 @@ const BaseTableComponent = <T extends Record<string, any>, F = any>(
   }, [data, columns, clickableRow, navigateToDetails, renderActions]);
 
   return (
-    <div className="w-full">
-      <TableToolbar
-        searchValue={immediateValue}
-        addButton={addButton}
-        showSearch={showSearch}
-        initialFilters={initialFilters}
-        onSearchChange={updateSearch}
-        renderFilters={renderFilters}
-        onFiltersChange={handleFiltersChange}
-        onReset={onReset}
-        setToolbarHeight={setToolbarHeight}
-      />
-
-      <div
-        className="border rounded-md overflow-auto"
-        style={{
-          maxHeight: `calc(100vh - (${isTablet ? toolbarHeight + 74 : toolbarHeight + NAVBAR_HEIGHT}px + ${NAVBAR_HEIGHT}px))`,
-        }}
-      >
-        <Table className="min-w-max w-full">
-          <TableHeader>
-            <TableRow>
-              {columns.map((c) => (
-                <TableHead key={c.key}>{c.header}</TableHead>
-              ))}
-              {renderActions && (
-                <TableHead className="w-[60px] text-right sticky right-0 bg-white z-10">
-                  Actions
-                </TableHead>
-              )}
-            </TableRow>
-          </TableHeader>
-
-          <TableBody>
-            {loading ? (
-              <TableSkeleton columns={columns.length} rows={5} />
-            ) : error ? (
-              <TableRow>
-                <TableCell colSpan={columns.length}>
-                  <ErrorState
-                    message={error}
-                    onRetry={() =>
-                      fetchData(pageRef.current, filtersRef.current)
-                    }
-                  />
-                </TableCell>
-              </TableRow>
-            ) : data.length !== 0 ? (
-              tableRows
-            ) : (
-              <TableRow>
-                <TableCell colSpan={columns.length}>
-                  <NoResults
-                    title="No data found"
-                    titleButton="Add new record"
-                    onAddClick={onAddClick}
-                  />
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      {data.length != 0 && (
-        <TablePagination
-          currentPage={currentPage}
-          totalPages={totalPages}
-          totalRows={totalCount}
-          setCurrentPage={handlePageChange}
-          loading={loading}
-          error={error}
-          itemsPerPage={ITEMS_PER_PAGE}
+    <div className="page-container">
+      {title && (
+        <PageHeader
+          title={title}
+          description={description}
+          actions={addButton}
         />
       )}
+
+      <div className="surface overflow-hidden">
+        <TableToolbar
+          searchValue={immediateValue}
+          addButton={title ? undefined : addButton}
+          showSearch={showSearch}
+          initialFilters={initialFilters}
+          onSearchChange={updateSearch}
+          renderFilters={renderFilters}
+          onFiltersChange={handleFiltersChange}
+          onReset={onReset}
+          setToolbarHeight={setToolbarHeight}
+        />
+
+        <div
+          className="overflow-auto"
+          style={{
+            maxHeight: `max(360px, calc(100vh - ${toolbarHeight + NAVBAR_HEIGHT + 216}px))`,
+          }}
+        >
+          <Table className="min-w-max w-full">
+            <TableHeader>
+              <TableRow>
+                {columns.map((c) => (
+                  <TableHead key={c.key}>{c.header}</TableHead>
+                ))}
+                {renderActions && (
+                  <TableHead className="sticky right-0 z-10 w-[60px] bg-slate-50 text-right">
+                    Actions
+                  </TableHead>
+                )}
+              </TableRow>
+            </TableHeader>
+
+            <TableBody>
+              {loading ? (
+                <TableSkeleton
+                  columns={columns.length + (renderActions ? 1 : 0)}
+                  rows={5}
+                />
+              ) : error ? (
+                <TableRow>
+                  <TableCell colSpan={columns.length + (renderActions ? 1 : 0)}>
+                    <ErrorState
+                      message={error}
+                      onRetry={() =>
+                        fetchData(pageRef.current, filtersRef.current)
+                      }
+                    />
+                  </TableCell>
+                </TableRow>
+              ) : data.length !== 0 ? (
+                tableRows
+              ) : (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={columns.length + (renderActions ? 1 : 0)}>
+                    <NoResults
+                      title="No data found"
+                      titleButton="Add new record"
+                      onAddClick={onAddClick}
+                    />
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+
+        {data.length != 0 && (
+          <TablePagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalRows={totalCount}
+            setCurrentPage={handlePageChange}
+            loading={loading}
+            error={error}
+            itemsPerPage={ITEMS_PER_PAGE}
+          />
+        )}
+      </div>
     </div>
   );
 };

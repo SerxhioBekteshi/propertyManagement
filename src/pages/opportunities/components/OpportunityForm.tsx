@@ -33,8 +33,7 @@ interface IOpportunityFormProps {
   propertyOwners: IOption<number>[];
 }
 
-const inputClass =
-  "w-full px-3 py-2.5 text-sm text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent placeholder-slate-400 transition-all";
+const inputClass = "field";
 
 const OpportunityForm = (props: IOpportunityFormProps) => {
   const { propertyOwners } = props;

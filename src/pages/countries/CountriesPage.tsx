@@ -26,6 +26,8 @@ const CountriesPage = () => {
   return (
     <>
       <BaseTable<CountriesResponseDTO>
+        title="Countries"
+        description="Countries where your agency operates."
         staticData={COUNTRIES}
         columns={columns}
       />

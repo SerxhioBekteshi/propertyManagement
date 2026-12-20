@@ -12,6 +12,8 @@ export interface PropertyDetailsItemProps {
   isYesNo?: boolean;
   capitalize?: boolean;
   highlight?: boolean;
+  // "stacked" puts the label above the value — easier to scan in a multi-column grid
+  layout?: "row" | "stacked";
 }
 
 const PropertyDetailsItem = ({
@@ -21,14 +23,36 @@ const PropertyDetailsItem = ({
   isYesNo,
   capitalize,
   highlight,
+  layout = "row",
 }: PropertyDetailsItemProps) => {
-  if (value == null)
-    return (
-      <div className="flex justify-between items-center py-1 border-b border-slate-50 last:border-0">
-        <span className="text-slate-500 text-xs font-medium">{label}</span>
-        <span className="text-slate-300">—</span>
+  const isEmpty = value == null || value === "";
+
+  const shell = (content: ReactNode, extraClass = "") =>
+    layout === "stacked" ? (
+      <div className="min-w-0 py-3">
+        <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+          {label}
+        </p>
+        <div
+          className={`mt-1 text-sm font-medium text-slate-900 ${extraClass}`}
+        >
+          {content}
+        </div>
+      </div>
+    ) : (
+      <div className="flex items-center justify-between gap-4 border-b border-slate-100 py-2 last:border-0">
+        <span className="shrink-0 text-xs font-medium text-slate-500">
+          {label}
+        </span>
+        <span
+          className={`text-right text-sm font-medium text-slate-900 ${extraClass}`}
+        >
+          {content}
+        </span>
       </div>
     );
+
+  if (isEmpty) return shell(<span className="text-slate-300">—</span>);
 
   let displayValue: ReactNode = value;
   const lowerValue = String(value).toLowerCase();
@@ -52,7 +76,7 @@ const PropertyDetailsItem = ({
   } else if (label.toLowerCase().includes("orientation")) {
     displayValue = (
       <span className="flex items-center gap-2">
-        <span className="text-blue-500 font-bold">
+        <span className="font-bold text-brand-600">
           {ORIENTATION_ICONS[lowerValue] || "🧭"}
         </span>
         <span className="capitalize">{String(value).replace(/_/g, " ")}</span>
@@ -96,17 +120,9 @@ const PropertyDetailsItem = ({
       );
   }
 
-  return (
-    <div className="flex justify-between items-center py-1 border-b border-slate-50 last:border-0">
-      <span className="text-slate-500 text-xs font-medium">{label}</span>
-      <span
-        className={`font-semibold text-slate-900 ${
-          capitalize ? "capitalize" : ""
-        } ${highlight ? "text-blue-600" : ""}`}
-      >
-        {displayValue}
-      </span>
-    </div>
+  return shell(
+    displayValue,
+    `${capitalize ? "capitalize" : ""} ${highlight ? "!text-brand-700" : ""}`,
   );
 };
 

@@ -4,8 +4,7 @@ import {
   Bath,
   Maximize2,
   MapPin,
-  User,
-  Eye,
+  ArrowUpRight,
   Sparkles,
   Pencil,
 } from "lucide-react";
@@ -15,10 +14,8 @@ import { useAuth } from "../../../contexts/AuthContext";
 import { EFormMode, ERoles } from "../../../assets/enums";
 import {
   AVAILABILITY_STYLES,
-  BUSINESS_TYPE_COLORS,
   BUSINESS_TYPE_LABELS,
   STATUS_COLORS,
-  TYPE_COLORS,
 } from "../../../utils/styles";
 import { PropertiesService } from "../../../lib/Properties";
 import ModalProperty from "./PropertyModal";
@@ -41,10 +38,6 @@ export default function PropertyCard({
   const [editModel, setEditModel] = useState<PropertyResponseDTO | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [isFetchingEdit, setIsFetchingEdit] = useState(false);
-
-  const typeClass =
-    TYPE_COLORS[property.propertyType ?? ""] ||
-    "bg-slate-50 text-slate-700 border-slate-100";
 
   const statusColorClass =
     STATUS_COLORS[property.status ?? ""] || "bg-slate-400";
@@ -71,6 +64,8 @@ export default function PropertyCard({
 
   const isAdmin = user?.role !== ERoles.Agent.toString();
 
+  const goToDetails = () => navigate(`/property/${property.id}/details`);
+
   const handleEditClick = async (e: React.MouseEvent) => {
     e.stopPropagation();
     setIsFetchingEdit(true);
@@ -85,156 +80,174 @@ export default function PropertyCard({
     }
   };
 
+  const location = [property.cityName, property.zoneName, property.streetName]
+    .filter(Boolean)
+    .join(", ");
+
+  const agentInitials = (property.agent ?? "")
+    .split(" ")
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  const features = [
+    {
+      icon: BedDouble,
+      value: property.bedrooms ?? "—",
+      label: "Beds",
+    },
+    {
+      icon: Bath,
+      value: property.bathrooms ?? "—",
+      label: "Baths",
+    },
+    {
+      icon: Maximize2,
+      value: property.interiorArea ? `${property.interiorArea} m²` : "—",
+      label: "Area",
+    },
+  ];
+
   return (
     <>
       <article
-        onClick={onClick}
-        className={`group bg-white rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 flex flex-col ${
-          property.opportunityCount
-            ? "border-2 border-emerald-400 shadow-md shadow-emerald-100"
-            : "border border-slate-200"
-        }`}
+        onClick={onClick ?? goToDetails}
+        className="group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-slate-300 hover:shadow-card-hover"
       >
         {/* IMAGE */}
-        <div className="relative h-52 overflow-hidden">
+        <div className="relative aspect-[4/3] overflow-hidden bg-slate-100">
           <img
             src={imageUrl}
             alt={property.title ?? "Property"}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
           />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/20" />
 
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-
-          {/* BADGES */}
-          <div className="absolute top-3 left-3 flex flex-wrap gap-2">
-            <span
-              className={`text-[10px] uppercase tracking-wider font-bold px-2 py-1 rounded border ${typeClass}`}
-            >
-              {property.propertyType ?? "—"}
+          {/* TOP LEFT — business type */}
+          {BUSINESS_TYPE_LABELS[property.businessType ?? ""] && (
+            <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-900 shadow-sm backdrop-blur-sm">
+              {BUSINESS_TYPE_LABELS[property.businessType ?? ""]}
             </span>
+          )}
 
-            <span
-              className={`text-[10px] uppercase tracking-wider font-bold px-2 py-1 rounded-full border ${
-                BUSINESS_TYPE_COLORS[property.businessType ?? ""] ??
-                "bg-slate-50 text-slate-700 border-slate-200"
-              }`}
-            >
-              {BUSINESS_TYPE_LABELS[property.businessType ?? ""] ?? "—"}
-            </span>
-          </div>
-
-          {/* STATUS INDICATOR */}
-          <div className="absolute top-3 right-12 flex items-center gap-1.5 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-full shadow-sm">
-            <div className={`w-2 h-2 rounded-full ${statusColorClass}`} />
-            <span className="text-[10px] font-bold text-slate-700 capitalize">
-              {property.status?.replace(/_/g, " ") ?? "—"}
-            </span>
-          </div>
-
-          {/* EDIT BUTTON */}
+          {/* TOP RIGHT — edit */}
           {user?.role == ERoles.Admin && (
             <button
               type="button"
               onClick={handleEditClick}
               disabled={isFetchingEdit}
-              className="absolute top-3 right-3 flex items-center justify-center w-7 h-7 rounded-full bg-white/90 backdrop-blur-sm shadow-sm hover:bg-white transition-colors disabled:opacity-50"
+              className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-sm backdrop-blur-sm transition-colors hover:bg-white hover:text-slate-900 disabled:opacity-50"
               aria-label="Edit property"
             >
-              <Pencil className="w-3.5 h-3.5 text-slate-700" />
+              <Pencil className="h-3.5 w-3.5" />
             </button>
           )}
 
-          {/* PRICE */}
-          <div className="absolute bottom-3 left-3 text-white font-bold text-lg">
-            {price}
+          {/* BOTTOM — status + opportunities */}
+          <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-2">
+            {property.status ? (
+              <span className="flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium capitalize text-white backdrop-blur-sm">
+                <span className={`h-2 w-2 rounded-full ${statusColorClass}`} />
+                {property.status.replace(/_/g, " ")}
+              </span>
+            ) : (
+              <span />
+            )}
+
+            {typeof property.opportunityCount === "number" &&
+              property.opportunityCount !== 0 && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigate(
+                      `/opportunities?zone=${encodeURIComponent(property.zoneName ?? "")}`,
+                    );
+                  }}
+                  className="flex items-center gap-1.5 rounded-full bg-emerald-500 px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm transition-colors hover:bg-emerald-600"
+                  title="Opportunities in this zone"
+                >
+                  <Sparkles className="h-3 w-3" />
+                  {property.opportunityCount} in zone
+                </button>
+              )}
           </div>
         </div>
 
         {/* CONTENT */}
-        <div className="p-4 flex flex-col flex-1">
-          <h3 className="font-semibold text-slate-900 text-sm line-clamp-1 group-hover:text-blue-600 transition-colors">
-            {property.title ?? "—"}
+        <div className="flex flex-1 flex-col p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-brand-700">
+                {property.propertyType?.replace(/_/g, " ") ?? "Property"}
+              </p>
+              <p className="mt-1 text-2xl font-semibold leading-none tracking-tight text-slate-900">
+                {price}
+              </p>
+            </div>
+            {property.availability && (
+              <span
+                className={`mt-0.5 shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-semibold capitalize ${availabilityClass}`}
+              >
+                {property.availability.replace(/_/g, " ")}
+              </span>
+            )}
+          </div>
+
+          <h3 className="mt-3 line-clamp-1 text-[15px] font-medium text-slate-800">
+            {property.title || "Untitled property"}
           </h3>
 
-          <div className="flex items-center gap-1 text-xs text-slate-500 mt-1">
-            <MapPin className="w-3.5 h-3.5 text-slate-400" />
-            {property.divisionName ?? "—"}, {property.cityName ?? "—"}
-            {property.zoneName ? `, ${property.zoneName}` : ""}
-            {property.streetName ? `, ${property.streetName}` : ""}
-          </div>
+          {location && (
+            <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+              <span className="line-clamp-1">{location}</span>
+            </p>
+          )}
 
-          <div className="flex gap-4 mt-4 py-3 border-y border-slate-50 text-xs text-slate-600">
-            <span className="flex items-center gap-1.5">
-              <BedDouble className="w-4 h-4 text-slate-400" />
-              <span className="font-medium">{property.bedrooms ?? "—"}</span>
-            </span>
-
-            <span className="flex items-center gap-1.5">
-              <Bath className="w-4 h-4 text-slate-400" />
-              <span className="font-medium">{property.bathrooms ?? "—"}</span>
-            </span>
-
-            <span className="flex items-center gap-1.5">
-              <Maximize2 className="w-4 h-4 text-slate-400" />
-              <span className="font-medium">
-                {property.interiorArea ? `${property.interiorArea}m²` : "—"}
-              </span>
-            </span>
-
-            <div className="flex items-center gap-2">
-              <span
-                className={`flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full border capitalize ${availabilityClass}`}
-              >
-                {property.availability?.replace(/_/g, " ") ?? "—"}
-              </span>
-            </div>
-          </div>
-
-          {typeof property.opportunityCount === "number" &&
-            property.opportunityCount !== 0 && (
+          {/* FEATURES */}
+          <div className="mt-4 flex divide-x divide-slate-100 rounded-xl bg-slate-50 py-2.5">
+            {features.map(({ icon: Icon, value, label }) => (
               <div
-                className="mt-3 cursor-pointer"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  navigate(
-                    `/opportunities?zone=${encodeURIComponent(property.zoneName ?? "")}`,
-                  );
-                }}
+                key={label}
+                className="flex flex-1 flex-col items-center gap-0.5 px-2"
               >
-                <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 transition-colors px-3 py-2">
-                  <div className="flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
-                    <span className="text-xs font-medium text-emerald-700">
-                      Opportunities in zone
-                    </span>
-                  </div>
-                  <span className="text-sm font-bold text-emerald-800 bg-white px-2 py-0.5 rounded-lg border border-emerald-200">
-                    {property.opportunityCount}
-                  </span>
-                </div>
-              </div>
-            )}
-
-          <div className="flex justify-between mt-auto pt-3">
-            {isAdmin && (
-              <div className="flex items-center gap-2 text-xs text-slate-500">
-                <div className="w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center">
-                  <User className="w-3 h-3 text-slate-400" />
-                </div>
-                <span className="truncate max-w-[100px]">
-                  {property.agent ?? "No agent assigned"}
+                <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+                  <Icon className="h-3.5 w-3.5 text-slate-400" />
+                  {value}
+                </span>
+                <span className="text-[10px] uppercase tracking-wider text-slate-400">
+                  {label}
                 </span>
               </div>
+            ))}
+          </div>
+
+          {/* FOOTER */}
+          <div className="mt-auto flex items-center justify-between gap-2 pt-4">
+            {isAdmin && property.agent ? (
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-900 text-[10px] font-semibold text-brand-300">
+                  {agentInitials}
+                </span>
+                <span className="max-w-[120px] truncate text-xs text-slate-500">
+                  {property.agent}
+                </span>
+              </div>
+            ) : (
+              <span />
             )}
             <button
               onClick={(e) => {
                 e.stopPropagation();
-                navigate(`/property/${property.id}/details`);
+                goToDetails();
               }}
-              className="flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-700 bg-blue-50 px-3 py-1.5 rounded-lg transition-colors"
+              className="flex shrink-0 items-center gap-1 text-xs font-semibold text-slate-900 transition-colors group-hover:text-brand-700"
             >
-              <Eye className="w-3.5 h-3.5" />
-              Details
+              View details
+              <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
             </button>
           </div>
         </div>

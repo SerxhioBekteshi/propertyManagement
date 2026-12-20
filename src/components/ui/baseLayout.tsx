@@ -7,9 +7,9 @@ type BaseLayoutProps = {
 
 export default function BaseLayout({ children }: BaseLayoutProps) {
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-background">
       <Navbar />
-      <main className="max-w-screen mx-auto px-2 sm:px-3 ">{children}</main>
+      <main>{children}</main>
     </div>
   );
 }

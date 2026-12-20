@@ -39,16 +39,7 @@ export const columns: ColumnConfig[] = [
     header: "Sales Stage",
     render: (val: string) => {
       if (!val) return "—";
-      return (
-        <span
-          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide border ${
-            SALES_STAGE_STYLES[val] ??
-            "bg-slate-100 text-slate-600 border-slate-200"
-          }`}
-        >
-          {val.replace(/_/g, " ")}
-        </span>
-      );
+      return <OpportunityBadge value={val} map={SALES_STAGE_STYLES} />;
     },
   },
   {
@@ -72,13 +63,11 @@ export const columns: ColumnConfig[] = [
     render: (val: string) => {
       if (!val) return "—";
       return (
-        <span
-          className={`text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full ${
-            BUSINESS_TYPE_STYLES[val] ?? "bg-slate-200 text-slate-700"
-          }`}
-        >
-          {val}
-        </span>
+        <OpportunityBadge
+          value={val}
+          map={BUSINESS_TYPE_STYLES}
+          fallback="bg-slate-100 text-slate-700 border-slate-200"
+        />
       );
     },
   },
@@ -87,16 +76,7 @@ export const columns: ColumnConfig[] = [
     header: "Availability",
     render: (val: string) => {
       if (!val) return "—";
-      return (
-        <span
-          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide border ${
-            AVAILABILITY_STYLES[val] ??
-            "bg-slate-100 text-slate-600 border-slate-200"
-          }`}
-        >
-          {val.replace(/_/g, " ")}
-        </span>
-      );
+      return <OpportunityBadge value={val} map={AVAILABILITY_STYLES} />;
     },
   },
   {
@@ -239,7 +219,7 @@ export const renderLeadSource = (value?: string) => {
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide border ${
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
         config?.className ?? "bg-slate-100 text-slate-600 border-slate-200"
       }`}
     >

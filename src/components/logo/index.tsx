@@ -9,9 +9,9 @@ type LogoProps = {
 const Logo: React.FC<LogoProps> = ({ disabledLink, className }) => {
   const logo = (
     <img
-      src={"images/logo.png"}
+      src={"/images/logo.png"}
       alt="Real Estate Logo"
-      className={`w-24 cursor-pointer object-cover ${className || ""}`}
+      className={`w-24 object-contain ${disabledLink ? "" : "cursor-pointer"} ${className || ""}`}
     />
   );
 
