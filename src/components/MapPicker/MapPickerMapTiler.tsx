@@ -41,7 +41,16 @@ export default function MapPickerMapTiler({
 
   const approx = useGeocode(fallbackQuery, readOnly && !hasInitial);
 
-  const mapStyle = `https://api.maptiler.com/maps/hybrid-v4/style.json?key=${MAPTILER_KEY}`;
+  // Street labels are hard to read over satellite imagery on small screens,
+  // so phones start on the street map; the toggle switches either way.
+  const [mapType, setMapType] = useState<"hybrid" | "streets">(() =>
+    typeof window !== "undefined" && window.innerWidth < 640
+      ? "streets"
+      : "hybrid",
+  );
+  const mapStyle = `https://api.maptiler.com/maps/${
+    mapType === "hybrid" ? "hybrid-v4" : "streets-v2"
+  }/style.json?key=${MAPTILER_KEY}`;
 
   // Unique key forces MapLibre to remount fresh each time this component mounts
   const [mapKey] = useState(() => Date.now());
@@ -71,7 +80,7 @@ export default function MapPickerMapTiler({
         initialViewState={{
           longitude: center?.lng ?? 19.8187,
           latitude: center?.lat ?? 41.3275,
-          zoom: readOnly ? (marker ? 16 : approx ? 15 : 12) : 13,
+          zoom: marker ? 16 : approx ? 15 : readOnly ? 12 : 13,
         }}
         style={{ width: "100%", height: "100%" }}
         mapStyle={mapStyle}
@@ -86,8 +95,30 @@ export default function MapPickerMapTiler({
         )}
       </Map>
 
+      <div className="absolute bottom-3 left-3 z-10 flex gap-1 rounded-lg bg-white/90 p-1 shadow-md backdrop-blur-sm">
+        {(
+          [
+            ["hybrid", "Satellite"],
+            ["streets", "Streets"],
+          ] as const
+        ).map(([type, label]) => (
+          <button
+            key={type}
+            type="button"
+            onClick={() => setMapType(type)}
+            className={`rounded-md px-2.5 py-1 text-xs font-medium transition-all ${
+              mapType === type
+                ? "bg-slate-900 text-white"
+                : "text-slate-600 hover:bg-slate-100"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       {readOnly && !marker && approx && (
-        <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-medium text-slate-700 shadow-md">
+        <div className="pointer-events-none absolute bottom-14 left-3 flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-medium text-slate-700 shadow-md">
           <MapPin className="h-3.5 w-3.5 text-slate-400" />
           Approximate area · no exact pin saved
         </div>

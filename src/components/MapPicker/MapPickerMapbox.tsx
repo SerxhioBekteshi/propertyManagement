@@ -70,7 +70,7 @@ export default function MapPickerMapbox({
         initialViewState={{
           longitude: center?.lng ?? 19.8187,
           latitude: center?.lat ?? 41.3275,
-          zoom: readOnly ? (marker ? 16 : approx ? 15 : 12) : 13,
+          zoom: marker ? 16 : approx ? 15 : readOnly ? 12 : 13,
         }}
         style={{ width: "100%", height: "100%" }}
         mapStyle={mapStyle}
