@@ -4,35 +4,35 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 3.9%;
+    --background: 40 20% 97%;
+    --foreground: 40 6% 10%;
 
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 3.9%;
+    --card-foreground: 40 6% 10%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 3.9%;
+    --popover-foreground: 40 6% 10%;
 
-    --primary: 0 0% 9%;
-    --primary-foreground: 0 0% 98%;
+    --primary: 40 6% 10%;
+    --primary-foreground: 40 20% 98%;
 
-    --secondary: 0 0% 96.1%;
-    --secondary-foreground: 0 0% 9%;
+    --secondary: 40 14% 94%;
+    --secondary-foreground: 40 6% 10%;
 
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 45.1%;
+    --muted: 40 14% 95%;
+    --muted-foreground: 40 4% 44%;
 
-    --accent: 0 0% 96.1%;
-    --accent-foreground: 0 0% 9%;
+    --accent: 40 14% 94%;
+    --accent-foreground: 40 6% 10%;
 
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 98%;
 
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
-    --ring: 0 0% 3.9%;
+    --border: 40 10% 89%;
+    --input: 40 10% 85%;
+    --ring: 43 28% 63%;
 
-    --radius: 0.5rem;
+    --radius: 0.625rem;
   }
 
   .dark {
@@ -69,33 +69,150 @@
     @apply border-border;
   }
 
-  body {
-    @apply bg-background text-foreground font-sans antialiased;
-  }
-
-  /* iPhone Safari zoom fix */
   html {
     touch-action: manipulation;
     -webkit-touch-callout: none;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings:
+      "cv11" 1,
+      "ss01" 1;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: #e7dfc8;
+    color: #1a1917;
   }
 
   input,
   textarea,
   select,
   button {
-    font-size: 16px !important;
     -webkit-appearance: none;
     appearance: none;
-    border-radius: inherit;
+  }
+
+  select {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2378756d' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e");
+    background-position: right 0.625rem center;
+    background-repeat: no-repeat;
+    background-size: 1.25rem;
+    padding-right: 2.25rem;
+  }
+
+  /* Prevent iOS Safari from zooming into focused fields */
+  @media (max-width: 767px) {
+    input,
+    textarea,
+    select {
+      font-size: 16px !important;
+    }
   }
 
   input[type="checkbox"],
   input[type="radio"] {
     -webkit-appearance: auto;
     appearance: auto;
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
     cursor: pointer;
+    accent-color: #1a1917;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  [role="dialog"]:focus-visible,
+  [role="menu"]:focus-visible {
+    outline: none;
+  }
+
+  /* Slim, unobtrusive scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #d6d3cc transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: #d6d3cc;
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: #a8a59d;
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  /* Radix menu items rendered without the styled wrapper still get feedback */
+  [role="menuitem"] {
+    outline: none;
+    transition: background-color 120ms ease;
+  }
+
+  [role="menuitem"][data-highlighted] {
+    background-color: #f4f3f0;
+  }
+}
+
+/* Toast notifications (notistack) */
+.notistack-MuiContent {
+  border-radius: 12px !important;
+  font-family: inherit !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  background-color: #1a1917 !important;
+  color: #faf9f7 !important;
+  box-shadow:
+    0 4px 6px -2px rgb(23 23 22 / 0.05),
+    0 12px 24px -4px rgb(23 23 22 / 0.2) !important;
+  border-left: 3px solid #beaf87;
+}
+
+.notistack-MuiContent-success {
+  border-left-color: #10b981;
+}
+
+.notistack-MuiContent-error {
+  border-left-color: #ef4444;
+}
+
+.notistack-MuiContent-warning {
+  border-left-color: #f59e0b;
+}
+
+/* Shared design-system building blocks */
+@layer components {
+  .field {
+    @apply block w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground shadow-xs transition placeholder:text-slate-400 hover:border-slate-300 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/15 disabled:cursor-not-allowed disabled:bg-muted disabled:text-slate-400;
+  }
+
+  .field-error {
+    @apply border-red-400 hover:border-red-400 focus:border-red-500 focus:ring-red-500/15;
+  }
+
+  .surface {
+    @apply rounded-xl border border-border bg-card shadow-soft;
+  }
+
+  .page-container {
+    @apply mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8;
   }
 }
 

@@ -7,10 +7,7 @@ function Skeleton({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn(
-        "animate-pulse rounded-md bg-gray-200 dark:bg-gray-700",
-        className,
-      )}
+      className={cn("animate-pulse rounded-md bg-slate-200/70", className)}
       {...props}
     />
   );
@@ -28,14 +25,14 @@ function TableSkeleton({
       {Array.from({ length: rows }).map((_, rowIndex) => (
         <tr
           key={`skeleton-row-${rowIndex}`}
-          className="border-b border-gray-100 dark:border-gray-800"
+          className="border-b border-slate-100"
         >
           {Array.from({ length: columns }).map((_, colIndex) => (
             <td
               key={`skeleton-cell-${rowIndex}-${colIndex}`}
-              className="p-4 align-middle"
+              className="px-4 py-4 align-middle"
             >
-              <Skeleton className="h-7 w-full max-w-[180px]" />
+              <Skeleton className="h-4 w-full max-w-[160px]" />
             </td>
           ))}
         </tr>

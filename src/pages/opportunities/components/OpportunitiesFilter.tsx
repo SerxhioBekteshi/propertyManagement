@@ -31,12 +31,11 @@ export default function OpportunityFilters({
     onChange({ ...filters, [key]: value });
   }
 
-  const inputStyle =
-    "w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-slate-300 focus:bg-white transition-all placeholder:text-slate-400 shadow-sm";
+  const inputStyle = "field";
 
   const containerClass = isTablet
     ? "flex flex-col gap-3"
-    : "grid grid-cols-3 ;g:grid-cols-5 gap-x-3 gap-y-2";
+    : "grid grid-cols-3 gap-x-3 gap-y-4 xl:grid-cols-5";
   // 9 inputs + 1 clear = 10 items, 5 cols x 2 rows
   return (
     <div className={containerClass}>

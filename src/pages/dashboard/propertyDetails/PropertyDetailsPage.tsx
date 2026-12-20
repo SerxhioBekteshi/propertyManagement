@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -9,12 +9,9 @@ import {
   Maximize2,
   Layers,
   Info,
-  User as UserIcon,
   CheckCircle2,
-  XCircle,
   Clock,
   Building2,
-  Construction,
   ChevronLeft,
   ChevronRight,
   Square,
@@ -22,35 +19,61 @@ import {
   Hand,
   FileText,
   Sparkles,
+  ArrowUpRight,
+  Phone,
+  User as UserIcon,
 } from "lucide-react";
 import { PropertyResponseDTO } from "../../../types/properties";
 import { PropertiesService } from "../../../lib/Properties";
 import { useAuth } from "../../../contexts/AuthContext";
 import { ERoles } from "../../../assets/enums";
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
-import "leaflet/dist/leaflet.css";
-import L from "leaflet";
-
-import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
-import markerIcon from "leaflet/dist/images/marker-icon.png";
-import markerShadow from "leaflet/dist/images/marker-shadow.png";
+import MapPicker from "../../../components/MapPicker";
 import PropertyDetailsItem from "../components/PropertyDetailsItem";
 import { formatDate, getPhoneWithPrefix, parseList } from "../helpers";
-// import PropertyDetailsFeatureGroup from "../components/PropertyDetailsFeatureGroup";
-import PropertyDetailsSection from "../components/PropertyDetailsSection";
 import PropertyDetailsStat from "../components/PropertyDetailsStat";
 import { STATUS_COLORS } from "../../../utils/styles";
-delete (L.Icon.Default.prototype as any)._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: markerIcon2x,
-  iconUrl: markerIcon,
-  shadowUrl: markerShadow,
-});
 
-const nationalityFlags: Record<string, string> = {
-  albania: "AL",
-  greece: "GR",
-};
+const resolveSrc = (url: string) =>
+  url?.startsWith("http")
+    ? url
+    : `${import.meta.env.VITE_APP_BACKEND_API_URL}/${url.replace(/^\//, "")}`;
+
+// A titled block inside the main content card
+function Block({
+  icon,
+  title,
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="p-6 sm:p-8">
+      <div className="mb-5 flex items-center gap-3">
+        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700 [&_svg]:h-[18px] [&_svg]:w-[18px]">
+          {icon}
+        </span>
+        <h2 className="text-lg font-semibold tracking-tight text-slate-900">
+          {title}
+        </h2>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function SubHeading({ children }: { children: ReactNode }) {
+  return (
+    <h3 className="mb-1 mt-6 border-b border-slate-100 pb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-700 first:mt-0">
+      {children}
+    </h3>
+  );
+}
+
+const SpecGrid = ({ children }: { children: ReactNode }) => (
+  <div className="grid grid-cols-2 gap-x-6 sm:grid-cols-3">{children}</div>
+);
 
 export default function PropertyDetailsPage() {
   const { id } = useParams();
@@ -116,456 +139,324 @@ export default function PropertyDetailsPage() {
     user?.id == property.agentId ||
     user?.id == property.propertyOwner?.assignedToId;
 
+  const canSeeAgentDesc =
+    user?.role == ERoles.Admin || property.agentId == user?.id;
+  const hasPropertyDesc = !!property.description;
+  const hasAgentDesc = canSeeAgentDesc && !!property.agentDescription;
+
   const nextImg = () => setImgIndex((prev) => (prev + 1) % images.length);
   const prevImg = () =>
     setImgIndex((prev) => (prev - 1 + images.length) % images.length);
 
+  const hasCoords = !!(property.latitude && property.longitude);
+  // Used to open the map on the right street when no exact pin was saved
+  const locationQuery = [
+    property.address,
+    property.streetName,
+    property.zoneName,
+    property.cityName,
+    property.divisionName,
+    property.country,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+  const area = (v?: number) => (v ? `${v} m²` : "—");
+  const facts = [
+    { icon: <BedDouble />, label: "Bedrooms", value: property.bedrooms ?? "—" },
+    { icon: <Bath />, label: "Bathrooms", value: property.bathrooms ?? "—" },
+    { icon: <Maximize2 />, label: "Interior", value: area(property.interiorArea) },
+    { icon: <Layers />, label: "Gross area", value: area(property.grossArea) },
+    {
+      icon: <TreeDeciduous />,
+      label: "Land area",
+      value: area(property.landArea),
+    },
+    { icon: <Square />, label: "Balcony", value: area(property.balconyArea) },
+  ];
+
+  const ownerName =
+    canViewOwnerDetails &&
+    property.propertyOwner?.firstName &&
+    property.propertyOwner?.lastName
+      ? `${property.propertyOwner.firstName} ${property.propertyOwner.lastName}`
+      : null;
+  const ownerPhone =
+    canViewOwnerDetails && property.propertyOwner?.phoneNumber
+      ? getPhoneWithPrefix(
+          property.propertyOwner.phoneNumber,
+          property.propertyOwner.nationality,
+        )
+      : null;
+
+  const documentationTone =
+    property.documentation === "yes"
+      ? "bg-emerald-400/15 text-emerald-300 ring-emerald-400/30"
+      : property.documentation === "no"
+        ? "bg-rose-400/15 text-rose-300 ring-rose-400/30"
+        : "bg-amber-400/15 text-amber-300 ring-amber-400/30";
+
+  const agentInitials = (property.agent ?? "")
+    .split(" ")
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  const portals = parseList(property.portalsToPublish);
+
+  const darkRow = (label: string, content: ReactNode) => (
+    <div className="flex items-center justify-between gap-4 py-3">
+      <span className="text-xs font-medium text-slate-400">{label}</span>
+      <span className="text-right text-sm font-medium text-white">
+        {content}
+      </span>
+    </div>
+  );
+  const dash = <span className="text-slate-500">—</span>;
+
   return (
-    <div className="mx-auto pb-20 space-y-6 mt-4">
-      {/* HEADER NAVIGATION */}
-      <div className="flex items-center justify-between">
-        <button
-          onClick={() => navigate(-1)}
-          className="group flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-blue-600 transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-          Back to Listings
-        </button>
-        <div className="flex gap-2">
-          <span
-            className={`text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full border ${
-              STATUS_COLORS[property.status ?? ""] ||
-              "bg-slate-100 border-slate-200"
+    <div className="page-container space-y-8 pb-16">
+      {/* BACK */}
+      <button
+        onClick={() => navigate(-1)}
+        className="group -ml-2 flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+      >
+        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+        Back to Listings
+      </button>
+
+      {/* TITLE + PRICE */}
+      <header className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0 space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {(property.businessType === "Rent" ||
+              property.businessType === "Sale") && (
+              <span className="rounded-full bg-slate-900 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-white">
+                {property.businessType === "Rent" ? "For Rent" : "For Sale"}
+              </span>
+            )}
+            {property.status && (
+              <span className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold capitalize text-slate-700">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    STATUS_COLORS[property.status] || "bg-slate-400"
+                  }`}
+                />
+                {property.status.replace(/_/g, " ")}
+              </span>
+            )}
+            {property.exclusive && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-300 bg-brand-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-brand-800">
+                <CheckCircle2 className="h-3 w-3" />
+                Exclusive
+              </span>
+            )}
+          </div>
+
+          <h1 className="text-3xl font-semibold leading-tight tracking-tight text-slate-900 sm:text-4xl">
+            {property.title || "Untitled property"}
+          </h1>
+
+          <p className="flex items-start gap-2 text-sm text-slate-500">
+            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
+            <span>
+              {[
+                property.address,
+                property.streetName,
+                property.zoneName,
+                property.cityName,
+                property.divisionName,
+              ]
+                .filter(Boolean)
+                .join(", ") || "Location not specified"}
+            </span>
+          </p>
+        </div>
+
+        <div className="shrink-0 lg:text-right">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-slate-400">
+            {property.businessType === "Rent" ? "Monthly Rent" : "Sale Price"}
+          </p>
+          <p
+            className={`mt-1 font-semibold leading-none tracking-tight text-slate-900 ${
+              property.priceUponRequest || !property.price
+                ? "text-2xl"
+                : "text-4xl"
             }`}
           >
-            {property.status?.replace(/_/g, " ") ?? "—"}
-          </span>
-          <span className="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-slate-900 text-white">
-            {property.businessType ?? "—"}
-          </span>
+            {property.priceUponRequest || !property.price
+              ? "Price on Request"
+              : `€${property.price.toLocaleString()}`}
+          </p>
+          {property.priceForM2 && !property.priceUponRequest && (
+            <p className="mt-2 text-sm text-slate-500">
+              €{property.priceForM2.toLocaleString()} / m²
+            </p>
+          )}
         </div>
-      </div>
+      </header>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-6">
-          {/* IMAGE CAROUSEL */}
-          <div className="space-y-3">
-            {/* Main Image */}
-            <div className="relative h-[480px] rounded-2xl overflow-hidden bg-slate-900 group border border-slate-200 shadow-sm">
-              {images.map((img, i) => {
-                const src = img.url?.startsWith("http")
-                  ? img.url
-                  : `${import.meta.env.VITE_APP_BACKEND_API_URL}/${img.url.replace(/^\//, "")}`;
+      {/* GALLERY + MAP — 6 / 6 */}
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
+        {/* Gallery */}
+        <div className="group relative h-[320px] overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 shadow-soft sm:h-[420px] lg:h-[500px]">
+          {images.map((img, i) => (
+            <img
+              key={img.url}
+              src={resolveSrc(img.url)}
+              loading="eager"
+              draggable={false}
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover transition-opacity duration-200"
+              style={{
+                opacity: i === imgIndex ? 1 : 0,
+                zIndex: i === imgIndex ? 1 : 0,
+              }}
+            />
+          ))}
 
-                return (
-                  <img
-                    key={img.url}
-                    src={src}
-                    loading="eager"
-                    draggable={false}
-                    className="absolute inset-0 w-full h-full object-cover transition-opacity duration-200"
-                    style={{
-                      opacity: i === imgIndex ? 1 : 0,
-                      zIndex: i === imgIndex ? 1 : 0,
-                    }}
-                  />
-                );
-              })}
+          {/* Swipe support */}
+          <div
+            className="absolute inset-0 z-10 cursor-grab select-none active:cursor-grabbing"
+            onPointerDown={(e) => {
+              const startX = e.clientX;
+              const onUp = (ev: PointerEvent) => {
+                const dx = ev.clientX - startX;
+                if (dx < -40) nextImg();
+                if (dx > 40) prevImg();
+                window.removeEventListener("pointerup", onUp);
+              };
+              window.addEventListener("pointerup", onUp);
+            }}
+          />
 
-              {/* Swipe support */}
-              <div
-                className="absolute inset-0 z-10 cursor-grab active:cursor-grabbing select-none"
-                onPointerDown={(e) => {
-                  const startX = e.clientX;
-                  const onUp = (ev: PointerEvent) => {
-                    const dx = ev.clientX - startX;
-                    if (dx < -40) nextImg();
-                    if (dx > 40) prevImg();
-                    window.removeEventListener("pointerup", onUp);
-                  };
-                  window.addEventListener("pointerup", onUp);
-                }}
-              />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[11] h-28 bg-gradient-to-t from-black/60 to-transparent" />
 
-              {/* Private badge */}
-              {images[imgIndex]?.private && (
-                <div className="absolute top-4 left-4 z-20 flex items-center gap-1.5 px-2.5 py-1 bg-slate-900/80 backdrop-blur-sm text-white text-[10px] font-bold rounded-full border border-white/10">
-                  <Hand className="w-3 h-3 text-white" />
-                  Private
-                </div>
-              )}
-
-              {/* Nav arrows */}
-              {images.length > 1 && (
-                <>
-                  <button
-                    onClick={prevImg}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 z-20 p-2 rounded-full bg-black/40 backdrop-blur-sm text-white opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/60"
-                  >
-                    <ChevronLeft className="w-5 h-5" />
-                  </button>
-                  <button
-                    onClick={nextImg}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 z-20 p-2 rounded-full bg-black/40 backdrop-blur-sm text-white opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/60"
-                  >
-                    <ChevronRight className="w-5 h-5" />
-                  </button>
-                </>
-              )}
-
-              {/* Counter badge */}
-              <div className="absolute bottom-4 right-4 z-20 px-2.5 py-1 bg-black/50 backdrop-blur-sm text-white text-[11px] font-bold rounded-full tabular-nums">
-                {imgIndex + 1} / {images.length}
-              </div>
-
-              {/* Floating Info Bar */}
-              <div className="absolute bottom-0 left-0 right-0 z-20">
-                <div className="h-24 bg-gradient-to-t from-black/60 to-transparent" />
-                <div className="bg-white/90 backdrop-blur-md border-t border-white/50 shadow-2xl px-5 py-4 flex items-stretch justify-between gap-4">
-                  {/* LEFT — Title + Location */}
-                  <div className="flex items-start gap-3 min-w-0 flex-1">
-                    <div className="mt-0.5 p-2 bg-blue-500 rounded-xl shrink-0">
-                      <MapPin className="w-4 h-4 text-white" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h1 className="text-base font-black text-slate-900 leading-tight truncate">
-                        {property.title ?? "—"}
-                      </h1>
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1">
-                        {[
-                          property.address,
-                          property.divisionName,
-                          property.cityName,
-                          property.zoneName,
-                          property.streetName,
-                        ]
-                          .filter(Boolean)
-                          .map((val, i, arr) => (
-                            <span key={i} className="flex items-center gap-2">
-                              <span className="text-xs text-slate-500">
-                                {val}
-                              </span>
-                              {i < arr.length - 1 && (
-                                <span className="w-1 h-1 rounded-full bg-slate-300 shrink-0" />
-                              )}
-                            </span>
-                          ))}
-                        {![
-                          property.address,
-                          property.divisionName,
-                          property.cityName,
-                          property.zoneName,
-                          property.streetName,
-                        ].some(Boolean) && (
-                          <span className="text-xs text-slate-400">
-                            Location not specified
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Exclusive badge */}
-                      <div className="mt-1.5">
-                        {property.exclusive ? (
-                          <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-green-400 text-white">
-                            <CheckCircle2 className="w-3 h-3" />
-                            Exclusive
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-400">
-                            <XCircle className="w-3 h-3" />
-                            Not Exclusive
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* DIVIDER */}
-                  <div className="w-px bg-slate-200 self-stretch shrink-0" />
-
-                  {/* RIGHT — Price */}
-                  <div className="flex flex-col items-end justify-center shrink-0 pl-1">
-                    <span className="text-[9px] font-black text-slate-400 uppercase tracking-[0.15em] leading-none mb-1.5">
-                      {property.businessType === "Rent"
-                        ? "Monthly Rent"
-                        : "Sale Price"}
-                    </span>
-                    <p
-                      className={`font-black text-slate-900 leading-none ${
-                        property.priceUponRequest ? "text-base" : "text-2xl"
-                      }`}
-                    >
-                      {property.priceUponRequest
-                        ? "Price on Request"
-                        : property.price
-                          ? `€${property.price.toLocaleString()}`
-                          : "—"}
-                    </p>
-                    {property.priceForM2 && !property.priceUponRequest && (
-                      <div className="flex items-center gap-1 mt-2 px-2.5 py-1 bg-slate-900 text-white rounded-lg">
-                        <Maximize2 className="w-3 h-3 opacity-70" />
-                        <span className="text-[11px] font-bold whitespace-nowrap">
-                          €{property.priceForM2.toLocaleString()} / m²
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
+          {images[imgIndex]?.private && (
+            <div className="absolute left-4 top-4 z-20 flex items-center gap-1.5 rounded-full border border-white/10 bg-slate-900/80 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-sm">
+              <Hand className="h-3 w-3" />
+              Private
             </div>
+          )}
 
-            {/* Thumbnail filmstrip */}
-            {images.length > 1 && (
-              <div className="flex gap-2 overflow-x-auto p-2 scrollbar-thin scrollbar-thumb-slate-200">
+          <div className="absolute right-4 top-4 z-20 rounded-full bg-black/55 px-3 py-1 text-[11px] font-semibold tabular-nums text-white backdrop-blur-sm">
+            {imgIndex + 1} / {images.length}
+          </div>
+
+          {images.length > 1 && (
+            <>
+              <button
+                onClick={prevImg}
+                aria-label="Previous image"
+                className="absolute left-3 top-1/2 z-20 -translate-y-1/2 rounded-full bg-white/90 p-2 text-slate-800 opacity-0 shadow-md transition-all hover:bg-white group-hover:opacity-100"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <button
+                onClick={nextImg}
+                aria-label="Next image"
+                className="absolute right-3 top-1/2 z-20 -translate-y-1/2 rounded-full bg-white/90 p-2 text-slate-800 opacity-0 shadow-md transition-all hover:bg-white group-hover:opacity-100"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+
+              {/* Thumbnails */}
+              <div className="absolute inset-x-3 bottom-3 z-20 flex gap-2 overflow-x-auto pb-0.5">
                 {images.map((img, i) => (
                   <button
                     key={i}
                     onClick={() => setImgIndex(i)}
-                    className={`relative shrink-0 w-16 h-16 rounded-xl overflow-hidden border-2 transition-all ${
+                    aria-label={`Show image ${i + 1}`}
+                    className={`relative h-14 w-20 shrink-0 overflow-hidden rounded-lg border-2 transition-all ${
                       i === imgIndex
-                        ? "border-slate-900 shadow-md scale-105"
-                        : "border-transparent opacity-60 hover:opacity-90"
+                        ? "border-white shadow-lg"
+                        : "border-white/30 opacity-70 hover:opacity-100"
                     }`}
                   >
                     <img
-                      src={
-                        img.url?.startsWith("http")
-                          ? img.url
-                          : `${import.meta.env.VITE_APP_BACKEND_API_URL}/${img.url.replace(/^\//, "")}`
-                      }
+                      src={resolveSrc(img.url)}
                       loading="lazy"
-                      className="w-full h-full object-cover"
+                      alt=""
+                      className="h-full w-full object-cover"
                     />
                     {img.private && (
                       <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-                        <Hand className="w-3 h-3 text-white" />
+                        <Hand className="h-3 w-3 text-white" />
                       </div>
                     )}
                   </button>
                 ))}
               </div>
-            )}
-          </div>
-
-          {/* QUICK STATS BAR */}
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            <PropertyDetailsStat
-              icon={<BedDouble className="w-5 h-5" />}
-              label="Bedrooms"
-              value={property.bedrooms ?? "—"}
-              color="blue"
-            />
-            <PropertyDetailsStat
-              icon={<Bath className="w-5 h-5" />}
-              label="Bathrooms"
-              value={property.bathrooms ?? "—"}
-              color="indigo"
-            />
-            <PropertyDetailsStat
-              icon={<Maximize2 className="w-5 h-5" />}
-              label="Interior"
-              value={
-                property.interiorArea ? `${property.interiorArea} m²` : "—"
-              }
-              color="emerald"
-            />
-            <PropertyDetailsStat
-              icon={<Layers className="w-5 h-5" />}
-              label="Gross Area"
-              value={property.grossArea ? `${property.grossArea} m²` : "—"}
-              color="slate"
-            />
-            <PropertyDetailsStat
-              icon={<TreeDeciduous className="w-5 h-5" />}
-              label="Land Area"
-              value={property.landArea ? `${property.landArea} m²` : "—"}
-              color="emerald"
-            />
-            <PropertyDetailsStat
-              icon={<Square className="w-5 h-5" />}
-              label="Balcony Area"
-              value={property.balconyArea ? `${property.balconyArea} m²` : "—"}
-              color="slate"
-            />
-          </div>
-
-          <PropertyDetailsSection
-            icon={<Info className="w-5 h-5 text-blue-500" />}
-            title="Description"
-          >
-            {(() => {
-              const canSeeAgentDesc =
-                user?.role == ERoles.Admin || property.agentId == user?.id;
-              const hasPropertyDesc = !!property.description;
-              const hasAgentDesc =
-                canSeeAgentDesc && !!property.agentDescription;
-              const bothEmpty = !hasPropertyDesc && !hasAgentDesc;
-
-              return (
-                <>
-                  {hasPropertyDesc && (
-                    <p className="text-slate-600 leading-relaxed italic border-l-4 border-slate-100 pl-4">
-                      "{property.description}"
-                    </p>
-                  )}
-
-                  {canSeeAgentDesc && hasAgentDesc && (
-                    <p className="text-slate-600 leading-relaxed italic border-l-4 border-slate-100 pl-4">
-                      "{property.agentDescription}"
-                    </p>
-                  )}
-
-                  {bothEmpty && (
-                    <p className="text-slate-600 leading-relaxed italic border-l-4 border-slate-100 pl-4">
-                      No description provided.
-                    </p>
-                  )}
-                </>
-              );
-            })()}
-          </PropertyDetailsSection>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <PropertyDetailsSection
-              icon={<Building2 className="w-5 h-5 text-slate-500" />}
-              title="Property Classification"
-            >
-              <Grid>
-                <PropertyDetailsItem
-                  label="Main Type"
-                  value={property.mainType}
-                  capitalize
-                />
-                <PropertyDetailsItem
-                  label="Property Type"
-                  value={property.propertyType}
-                  capitalize
-                />
-                <PropertyDetailsItem
-                  label="Expiration Date"
-                  value={formatDate(property.expirationDate?.toString())}
-                  capitalize
-                />
-                <PropertyDetailsItem
-                  label="Availability"
-                  value={property.availability}
-                />
-                <PropertyDetailsItem
-                  label="Furnished"
-                  value={property.furnished?.replace(/_/g, " ")}
-                  capitalize
-                />
-                <PropertyDetailsItem
-                  label="Orientation"
-                  value={property.propertyOrientation}
-                />
-                <PropertyDetailsItem
-                  label="Exclusive"
-                  value={property.exclusive}
-                  isBoolean
-                />
-              </Grid>
-            </PropertyDetailsSection>
-
-            <PropertyDetailsSection
-              icon={<Construction className="w-5 h-5 text-slate-500" />}
-              title="Facilities & Timeline"
-            >
-              <Grid>
-                <PropertyDetailsItem
-                  label="Elevator"
-                  value={property.elevator}
-                  isYesNo
-                />
-                <PropertyDetailsItem
-                  label="Parking"
-                  value={property.parking}
-                  isYesNo
-                />
-                <PropertyDetailsItem
-                  label="Being Lived"
-                  value={property.beingLived}
-                  isYesNo
-                />
-                <PropertyDetailsItem
-                  label="Communal Charge"
-                  value={property.communalCharger}
-                  isYesNo
-                />
-                <PropertyDetailsItem
-                  label="Year Built"
-                  value={property.yearOfConstruction}
-                />
-                <PropertyDetailsItem
-                  label="Year Renovated"
-                  value={property.yearOfRenovation}
-                />
-              </Grid>
-            </PropertyDetailsSection>
-          </div>
-
-          <PropertyDetailsSection
-            icon={<Info className="w-5 h-5 text-blue-500" />}
-            title="Comments"
-          >
-            <p className="text-slate-600 leading-relaxed italic border-l-4 border-slate-100 pl-4">
-              "{property.comments || "No comments provided."}"
-            </p>
-          </PropertyDetailsSection>
+            </>
+          )}
         </div>
 
-        {/* SIDEBAR */}
-        <div className="space-y-6">
-          {typeof property.opportunityCount === "number" &&
-            property.opportunityCount > 0 && (
-              <PropertyDetailsSection
-                icon={<Sparkles className="w-5 h-5 text-emerald-500" />}
-                title="Opportunities in Zone"
-              >
-                <div
-                  className="cursor-pointer"
-                  onClick={() =>
-                    navigate(
-                      `/opportunities?zone=${encodeURIComponent(property.zoneName ?? "")}`,
-                    )
-                  }
-                >
-                  <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 transition-colors px-4 py-3">
-                    <span className="text-sm font-medium text-emerald-700">
-                      In <span className="font-bold">{property.zoneName}</span>{" "}
-                      zone
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-emerald-800 bg-white px-2.5 py-1 rounded-lg border border-emerald-200">
-                        {property.opportunityCount}
-                      </span>
-                      <span className="text-xs text-emerald-600 font-bold">
-                        View →
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </PropertyDetailsSection>
+        {/* Map + location, kept together */}
+        <div className="surface flex flex-col overflow-hidden lg:h-[500px]">
+          <div className="relative h-[300px] lg:h-auto lg:min-h-0 lg:flex-1">
+            {hasCoords || locationQuery ? (
+              <>
+                <MapPicker
+                  readOnly
+                  initialLat={property.latitude}
+                  initialLng={property.longitude}
+                  fallbackQuery={locationQuery}
+                  className="h-full !rounded-none !border-0"
+                />
+                {hasCoords && (
+                  <a
+                    href={`https://www.google.com/maps?q=${property.latitude},${property.longitude}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="absolute left-3 top-3 z-10 flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-md backdrop-blur-sm transition-colors hover:bg-white"
+                  >
+                    <MapPin className="h-3.5 w-3.5 text-red-600" />
+                    Open in Google Maps
+                    <ArrowUpRight className="h-3 w-3 text-slate-400" />
+                  </a>
+                )}
+              </>
+            ) : (
+              <div className="flex h-full flex-col items-center justify-center gap-2 bg-slate-50">
+                <MapPin className="h-6 w-6 text-slate-300" />
+                <p className="text-[11px] font-semibold uppercase tracking-widest text-slate-400">
+                  No location set
+                </p>
+              </div>
             )}
+          </div>
 
-          <PropertyDetailsSection
-            icon={<MapPin className="w-5 h-5 text-red-500" />}
-            title="Location Details"
-          >
-            <div className="space-y-3">
+          <div className="border-t border-slate-100 bg-card px-5 pb-2 pt-4">
+            <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-700">
+              <MapPin className="h-3.5 w-3.5" />
+              Location
+            </p>
+            <div className="grid grid-cols-2 gap-x-5 sm:grid-cols-3">
               <PropertyDetailsItem
+                layout="stacked"
                 label="Country"
                 value={property.country}
                 capitalize
               />
               <PropertyDetailsItem
+                layout="stacked"
                 label="Division"
                 value={property.divisionName}
                 capitalize
               />
-              <PropertyDetailsItem label="City" value={property.cityName} />
-              <PropertyDetailsItem label="Zone" value={property.zoneName} />
               <PropertyDetailsItem
+                layout="stacked"
+                label="City"
+                value={property.cityName}
+              />
+              <PropertyDetailsItem
+                layout="stacked"
+                label="Zone"
+                value={property.zoneName}
+              />
+              <PropertyDetailsItem
+                layout="stacked"
                 label="Street"
                 value={
                   property.streetName?.toLowerCase().includes("street")
@@ -574,175 +465,203 @@ export default function PropertyDetailsPage() {
                 }
               />
               <PropertyDetailsItem
-                label="Floor"
-                value={property.floor ?? "—"}
+                layout="stacked"
+                label="Address"
+                value={property.address}
               />
-              {property.latitude && property.longitude ? (
-                <div className="mt-4 h-48 rounded-xl overflow-hidden border border-slate-200">
-                  <MapContainer
-                    center={[property.latitude, property.longitude]}
-                    zoom={15}
-                    scrollWheelZoom={false}
-                    style={{ height: "100%", width: "100%", zIndex: 0 }}
-                  >
-                    <TileLayer
-                      attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-                      url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                    />
-                    <Marker position={[property.latitude, property.longitude]}>
-                      <Popup>{property.title ?? "Property"}</Popup>
-                    </Marker>
-                  </MapContainer>
-                </div>
-              ) : (
-                <div className="mt-4 h-32 bg-slate-100 rounded-xl flex flex-col items-center justify-center border-2 border-dashed border-slate-200">
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                    No location set
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* KEY FACTS */}
+      <section className="surface flex flex-wrap gap-px overflow-hidden bg-slate-100">
+        {facts.map((f) => (
+          <PropertyDetailsStat
+            key={f.label}
+            icon={f.icon}
+            label={f.label}
+            value={f.value}
+          />
+        ))}
+      </section>
+
+      {/* CONTENT */}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+        {/* MAIN — one card, sectioned */}
+        <div className="surface divide-y divide-slate-100 lg:col-span-2">
+          <Block icon={<Info />} title="About this property">
+            <div className="space-y-5">
+              <p
+                className={`whitespace-pre-line leading-relaxed ${
+                  hasPropertyDesc ? "text-slate-600" : "text-sm text-slate-400"
+                }`}
+              >
+                {hasPropertyDesc
+                  ? property.description
+                  : "No description provided."}
+              </p>
+
+              {hasAgentDesc && (
+                <div className="rounded-xl border border-brand-200 bg-brand-50/60 p-4">
+                  <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-brand-700">
+                    Agent note
+                  </p>
+                  <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700">
+                    {property.agentDescription}
                   </p>
                 </div>
               )}
-              {/* <div className="mt-4 h-32 bg-slate-100 rounded-xl flex flex-col items-center justify-center border-2 border-dashed border-slate-200">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                  Georeference
-                </p>
-                <p className="text-xs text-slate-500 font-mono">
-                  {property.latitude ?? "—"}, {property.longitude ?? "—"}
-                </p>
-              </div> */}
-            </div>
-          </PropertyDetailsSection>
 
-          <PropertyDetailsSection
-            icon={<UserIcon className="w-5 h-5 text-indigo-500" />}
-            title="Ownership & Agent"
-          >
-            <div className="space-y-3">
-              <PropertyDetailsItem
-                label="Owner's Typology"
-                value={property.ownersTypology}
-              />
-
-              <PropertyDetailsItem
-                label="Owner's Phone Number"
-                value={
-                  canViewOwnerDetails ? (
-                    <span className="flex items-center gap-2">
-                      <span className="text-base">
-                        {nationalityFlags[
-                          property.propertyOwner?.nationality?.toLowerCase() ||
-                            ""
-                        ] || ""}
-                      </span>
-                      <span>
-                        {getPhoneWithPrefix(
-                          property.propertyOwner?.phoneNumber,
-                          property.propertyOwner?.nationality,
-                        )}
-                      </span>
-                    </span>
-                  ) : (
-                    <span className="text-slate-300">—</span>
-                  )
-                }
-              />
-              <PropertyDetailsItem
-                label="Owner's Name"
-                value={
-                  canViewOwnerDetails &&
-                  property.propertyOwner?.firstName &&
-                  property.propertyOwner?.lastName ? (
-                    property.propertyOwner?.firstName +
-                    " " +
-                    property.propertyOwner?.lastName
-                  ) : (
-                    <span className="text-slate-300">—</span>
-                  )
-                }
-              />
-
-              <div className="pt-4 mt-4 border-t border-slate-100">
-                {property.agentId != user?.id && (
-                  <PropertyDetailsItem
-                    label="Assigned Agent"
-                    value={property.agent}
-                    highlight
-                  />
-                )}
-                <div className="py-1 border-b border-slate-50 last:border-0 space-y-3">
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-500 text-xs font-medium">
-                      Documentation
-                    </span>
-                    <span
-                      className={`px-3 py-1 text-xs font-bold rounded-full border ${
-                        property.documentation === "yes"
-                          ? "bg-emerald-100 text-emerald-700 border-emerald-200"
-                          : property.documentation === "no"
-                            ? "bg-rose-100 text-rose-700 border-rose-200"
-                            : property.documentation === "in_progress"
-                              ? "bg-amber-100 text-amber-700 border-amber-200"
-                              : "bg-slate-100 text-slate-500 border-slate-200"
-                      }`}
-                    >
-                      {property.documentation?.replace(/_/g, " ") ?? "—"}
-                    </span>
-                  </div>
-
-                  {/* DOCUMENTS PropertyDetailsSection */}
-                  {property.existingFileUrls &&
-                    property.existingFileUrls.length > 0 && (
-                      <div className="flex flex-col gap-2">
-                        {property.existingFileUrls.map(
-                          (fileUrl: string, i: number) => {
-                            const src = fileUrl?.startsWith("http")
-                              ? fileUrl
-                              : `${import.meta.env.VITE_APP_BACKEND_API_URL}/${fileUrl.replace(/^\//, "")}`;
-
-                            const fileName =
-                              decodeURIComponent(
-                                fileUrl.split("/").pop() ?? "",
-                              ) || `Document ${i + 1}`;
-
-                            return (
-                              <a
-                                key={fileUrl}
-                                href={src}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-orange-50 hover:border-orange-200 transition group"
-                              >
-                                <div className="p-1.5 bg-orange-100 rounded-lg shrink-0 group-hover:bg-orange-200 transition">
-                                  <FileText className="w-3.5 h-3.5 text-orange-600" />
-                                </div>
-                                <span className="text-xs font-medium text-slate-700 truncate flex-1">
-                                  {fileName}
-                                </span>
-                                <span className="text-[10px] text-orange-500 font-bold shrink-0">
-                                  ↗
-                                </span>
-                              </a>
-                            );
-                          },
-                        )}
-                      </div>
-                    )}
+              {property.comments && (
+                <div>
+                  <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    Comments
+                  </p>
+                  <p className="whitespace-pre-line text-sm leading-relaxed text-slate-600">
+                    {property.comments}
+                  </p>
                 </div>
-              </div>
+              )}
             </div>
-          </PropertyDetailsSection>
+          </Block>
 
-          <PropertyDetailsSection
-            icon={<Clock className="w-5 h-5 text-slate-400" />}
-            title="Portals & System"
-          >
-            <div className="space-y-3">
+          <Block icon={<Building2 />} title="Specifications">
+            <SubHeading>Classification</SubHeading>
+            <SpecGrid>
               <PropertyDetailsItem
+                layout="stacked"
+                label="Main Type"
+                value={property.mainType}
+                capitalize
+              />
+              <PropertyDetailsItem
+                layout="stacked"
+                label="Property Type"
+                value={property.propertyType}
+                capitalize
+              />
+              <PropertyDetailsItem
+                layout="stacked"
+                label="Availability"
+                value={property.availability}
+              />
+              <PropertyDetailsItem
+                layout="stacked"
+                label="Furnished"
+                value={property.furnished?.replace(/_/g, " ")}
+                capitalize
+              />
+              <PropertyDetailsItem
+                layout="stacked"
+                label="Orientation"
+                value={property.propertyOrientation}
+              />
+              <PropertyDetailsItem
+                layout="stacked"
+                label="Expiration Date"
+                value={
+                  property.expirationDate
+                    ? formatDate(property.expirationDate.toString())
+                    : null
+                }
+              />
+              <PropertyDetailsItem
+                layout="stacked"
+                label="Exclusive"
+                value={property.exclusive}
+                isBoolean
+              />
+            </SpecGrid>
+
+            <SubHeading>Facilities & timeline</SubHeading>
+            <SpecGrid>
+              <PropertyDetailsItem
+                layout="stacked"
+                label="Elevator"
+                value={property.elevator}
+                isYesNo
+              />
+              <PropertyDetailsItem
+                layout="stacked"
+                label="Parking"
+                value={property.parking}
+                isYesNo
+              />
+              <PropertyDetailsItem
+                layout="stacked"
+                label="Being Lived"
+                value={property.beingLived}
+                isYesNo
+              />
+              <PropertyDetailsItem
+                layout="stacked"
+                label="Communal Charge"
+                value={property.communalCharger}
+                isYesNo
+              />
+              <PropertyDetailsItem
+                layout="stacked"
+                label="Floor"
+                value={property.floor}
+              />
+              <PropertyDetailsItem
+                layout="stacked"
+                label="Year Built"
+                value={property.yearOfConstruction}
+              />
+              <PropertyDetailsItem
+                layout="stacked"
+                label="Year Renovated"
+                value={property.yearOfRenovation}
+              />
+            </SpecGrid>
+          </Block>
+
+          <Block icon={<Clock />} title="Listing info">
+            <SpecGrid>
+              <PropertyDetailsItem
+                layout="stacked"
                 label="Published"
                 value={property.publishToPortal}
                 isBoolean
               />
-              <div className="flex flex-wrap gap-1 mt-2">
-                {parseList(property.portalsToPublish).map((p: string) => {
+              <PropertyDetailsItem
+                layout="stacked"
+                label="Created by"
+                value={property.createdBy}
+              />
+              <PropertyDetailsItem
+                layout="stacked"
+                label="Created"
+                value={
+                  property.createdDateTime
+                    ? formatDate(property.createdDateTime)
+                    : null
+                }
+              />
+              <PropertyDetailsItem
+                layout="stacked"
+                label="Modified by"
+                value={property.modifiedBy}
+              />
+              <PropertyDetailsItem
+                layout="stacked"
+                label="Modified"
+                value={
+                  property.modifiedDateTime
+                    ? formatDate(property.modifiedDateTime)
+                    : null
+                }
+              />
+            </SpecGrid>
+
+            {portals.length > 0 && (
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
+                <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                  Portals
+                </span>
+                {portals.map((p: string) => {
                   const url = p.startsWith("http") ? p : `https://${p}`;
                   return (
                     <a
@@ -750,77 +669,138 @@ export default function PropertyDetailsPage() {
                       href={url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[10px] bg-blue-50 text-blue-600 px-2 py-0.5 rounded font-bold uppercase border border-blue-100 hover:bg-blue-100 transition"
+                      className="inline-flex items-center gap-1 rounded-md border border-brand-200 bg-brand-50 px-2 py-1 text-[11px] font-medium text-brand-800 transition-colors hover:bg-brand-100"
                     >
-                      {p} ↗
+                      {p}
+                      <ArrowUpRight className="h-3 w-3" />
                     </a>
                   );
                 })}
               </div>
-              <div className="pt-4 mt-4 border-t border-slate-100 space-y-2">
-                <div className="flex justify-between text-[10px] text-slate-400 font-medium">
-                  <span>CREATED BY</span>
-                  <span className="text-slate-600">
-                    {property.createdBy ?? "—"}
-                  </span>
-                </div>
-                <div className="flex justify-between text-[10px] text-slate-400 font-medium">
-                  <span>CREATED AT</span>
-                  <span className="text-slate-600">
-                    {formatDate(property.createdDateTime)}
-                  </span>
-                </div>
-                <div className="flex justify-between text-[10px] text-slate-400 font-medium">
-                  <span>MODIFIED BY</span>
-                  <span className="text-slate-600">
-                    {property.modifiedBy ?? "—"}
-                  </span>
-                </div>
-                <div className="flex justify-between text-[10px] text-slate-400 font-medium">
-                  <span>MODIFIED AT</span>
-                  <span className="text-slate-600">
-                    {formatDate(property.modifiedDateTime)}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </PropertyDetailsSection>
-
-          {/* <PropertyDetailsSection
-            icon={<Layers className="w-5 h-5 text-purple-500" />}
-            title="More Features"
-          >
-            <div className="space-y-4">
-              <PropertyDetailsFeatureGroup
-                label="View To"
-                values={parseList(property.withViewTo)}
-                color="blue"
-              />
-              <PropertyDetailsFeatureGroup
-                label="Equipment"
-                values={parseList(property.equipment)}
-                color="emerald"
-              />
-              <PropertyDetailsFeatureGroup
-                label="Infrastructures"
-                values={parseList(property.infrastructures)}
-                color="amber"
-              />
-              <PropertyDetailsFeatureGroup
-                label="Surroundings"
-                values={parseList(property.surroundings)}
-                color="indigo"
-              />
-            </div>
-          </PropertyDetailsSection> */}
+            )}
+          </Block>
         </div>
+
+        {/* SIDEBAR */}
+        <aside className="space-y-4 lg:sticky lg:top-24">
+          <div className="relative overflow-hidden rounded-2xl bg-slate-900 p-6 text-white shadow-card-hover">
+            <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-brand-500/15 blur-3xl" />
+            <div className="relative">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-brand-300">
+                Contacts
+              </p>
+
+              {property.agentId != user?.id && (
+                <div className="mt-4 flex items-center gap-3">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-500 text-sm font-semibold text-slate-900">
+                    {agentInitials || <UserIcon className="h-5 w-5" />}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                      Assigned agent
+                    </p>
+                    <p className="truncate text-base font-semibold">
+                      {property.agent || dash}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-5 divide-y divide-white/10 border-t border-white/10">
+                {darkRow("Owner", ownerName ?? dash)}
+                {darkRow(
+                  "Phone",
+                  ownerPhone ? (
+                    <a
+                      href={`tel:${ownerPhone.replace(/\s/g, "")}`}
+                      className="inline-flex items-center gap-1.5 text-brand-300 transition-colors hover:text-brand-200"
+                    >
+                      <Phone className="h-3.5 w-3.5" />
+                      {ownerPhone}
+                    </a>
+                  ) : (
+                    dash
+                  ),
+                )}
+                {darkRow("Typology", property.ownersTypology || dash)}
+                {darkRow(
+                  "Documentation",
+                  property.documentation ? (
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ring-1 ${documentationTone}`}
+                    >
+                      {property.documentation.replace(/_/g, " ")}
+                    </span>
+                  ) : (
+                    dash
+                  ),
+                )}
+              </div>
+
+              {property.existingFileUrls &&
+                property.existingFileUrls.length > 0 && (
+                  <div className="mt-4 space-y-2 border-t border-white/10 pt-4">
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                      Documents
+                    </p>
+                    {property.existingFileUrls.map(
+                      (fileUrl: string, i: number) => {
+                        const fileName =
+                          decodeURIComponent(fileUrl.split("/").pop() ?? "") ||
+                          `Document ${i + 1}`;
+                        return (
+                          <a
+                            key={fileUrl}
+                            href={resolveSrc(fileUrl)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="group flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2.5 transition-colors hover:bg-white/10"
+                          >
+                            <FileText className="h-4 w-4 shrink-0 text-brand-300" />
+                            <span className="flex-1 truncate text-xs font-medium text-slate-200">
+                              {fileName}
+                            </span>
+                            <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-500 transition-colors group-hover:text-white" />
+                          </a>
+                        );
+                      },
+                    )}
+                  </div>
+                )}
+            </div>
+          </div>
+
+          {typeof property.opportunityCount === "number" &&
+            property.opportunityCount > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(
+                    `/opportunities?zone=${encodeURIComponent(property.zoneName ?? "")}`,
+                  )
+                }
+                className="group flex w-full items-center gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-left transition-colors hover:bg-emerald-100"
+              >
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-white">
+                  <Sparkles className="h-5 w-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold text-emerald-900">
+                    {property.opportunityCount} opportunit
+                    {property.opportunityCount === 1 ? "y" : "ies"} in{" "}
+                    {property.zoneName}
+                  </span>
+                  <span className="block text-xs text-emerald-700">
+                    Buyers matching this zone
+                  </span>
+                </span>
+                <ArrowUpRight className="h-4 w-4 shrink-0 text-emerald-600 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+              </button>
+            )}
+        </aside>
       </div>
     </div>
   );
-}
-
-function Grid({ children }: any) {
-  return <div className="space-y-3 text-sm">{children}</div>;
 }
 
 function NotFound({ navigate }: any) {

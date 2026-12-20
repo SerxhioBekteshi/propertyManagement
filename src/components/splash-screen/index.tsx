@@ -14,55 +14,23 @@ export default function SplashScreen() {
   if (!mounted) return null;
 
   return (
-    <div className="fixed inset-0 z-[9998] flex items-center justify-center bg-white">
-      {/* Logo pulse */}
-      <m.div
-        animate={{
-          scale: [1, 0.9, 0.9, 1, 1],
-          opacity: [1, 0.5, 0.5, 1, 1],
-        }}
-        transition={{
-          duration: 2,
-          ease: "easeInOut",
-          repeat: Infinity,
-          repeatDelay: 1,
-        }}
-        className="relative z-10"
-      >
-        <Logo className="w-[74px]" />
-      </m.div>
-
-      {/* Inner rotating square */}
-      <m.div
-        animate={{
-          scale: [1.6, 1, 1, 1.6, 1.6],
-          rotate: [270, 0, 0, 270, 270],
-          opacity: [0.25, 1, 1, 1, 0.25],
-          borderRadius: ["25%", "25%", "50%", "50%", "25%"],
-        }}
-        transition={{
-          ease: "linear",
-          duration: 3.2,
-          repeat: Infinity,
-        }}
-        className="absolute w-[100px] h-[100px] border-[3px] border-primary/30"
-      />
-
-      {/* Outer rotating square */}
-      <m.div
-        animate={{
-          scale: [1, 1.2, 1.2, 1, 1],
-          rotate: [0, 270, 270, 0, 0],
-          opacity: [1, 0.25, 0.25, 0.25, 1],
-          borderRadius: ["25%", "25%", "50%", "50%", "25%"],
-        }}
-        transition={{
-          ease: "linear",
-          duration: 3.2,
-          repeat: Infinity,
-        }}
-        className="absolute w-[120px] h-[120px] border-[8px] border-primary/30"
-      />
+    <div className="fixed inset-0 z-[9998] flex flex-col items-center justify-center gap-6 bg-background">
+      <div className="relative flex h-28 w-28 items-center justify-center">
+        <m.span
+          className="absolute inset-0 rounded-full border-2 border-brand-200 border-t-brand-500"
+          animate={{ rotate: 360 }}
+          transition={{ duration: 1.2, ease: "linear", repeat: Infinity }}
+        />
+        <m.div
+          animate={{ scale: [1, 0.94, 1], opacity: [1, 0.75, 1] }}
+          transition={{ duration: 2, ease: "easeInOut", repeat: Infinity }}
+        >
+          <Logo disabledLink className="w-[64px]" />
+        </m.div>
+      </div>
+      <p className="text-xs font-medium uppercase tracking-[0.2em] text-slate-400">
+        Loading
+      </p>
     </div>
   );
 }

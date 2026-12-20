@@ -12,10 +12,14 @@ const PropertyDetailsSection = ({
   children,
 }: PropertyDetailsSectionProps) => {
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-      <div className="flex items-center gap-2 mb-4">
-        {icon}
-        <h2 className="font-bold text-slate-800 uppercase tracking-tight text-xs">
+    <div className="surface p-5 sm:p-6">
+      <div className="mb-4 flex items-center gap-3 border-b border-slate-100 pb-3">
+        {icon && (
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 [&_svg]:!h-4 [&_svg]:!w-4 [&_svg]:!text-brand-700">
+            {icon}
+          </span>
+        )}
+        <h2 className="text-sm font-semibold tracking-tight text-slate-900">
           {title}
         </h2>
       </div>

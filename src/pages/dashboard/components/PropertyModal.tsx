@@ -73,6 +73,7 @@ const ModalProperty = (props: IModalPropertyProp) => {
       title={isEdit ? "Edit Property" : "Add Property"}
       onOpenChange={onOpenChange}
       fitContentHeight={false}
+      size="7xl"
       description={
         isEdit ? "Update the property details" : "Specify the property details"
       }

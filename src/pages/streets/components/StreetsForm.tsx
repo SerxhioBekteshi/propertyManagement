@@ -9,8 +9,7 @@ interface StreetsFormProps {
   zones: IOption<number>[];
 }
 
-const inputClass =
-  "w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500";
+const inputClass = "field";
 
 export const streetsSchema = yup.object({
   name: yup
@@ -36,7 +35,7 @@ const StreetsForm = ({ zones }: StreetsFormProps) => {
             <input
               value={value}
               onChange={onChange}
-              className={`${inputClass} ${error ? "border-red-500 focus:ring-red-500" : ""}`}
+              className={`${inputClass} ${error ? "field-error" : ""}`}
             />
             <ErrorMessage message={error?.message} />
           </div>

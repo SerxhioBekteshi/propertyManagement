@@ -1,29 +1,29 @@
 export const SALES_STAGE_STYLES: Record<string, string> = {
-  Prospecting: "bg-violet-100 text-violet-700 border-violet-200",
-  Qualification: "bg-blue-100 text-blue-700 border-blue-200",
-  "Property Proposal": "bg-cyan-100 text-cyan-700 border-cyan-200",
-  Negotiation: "bg-amber-100 text-amber-700 border-amber-200",
-  "Closed won": "bg-emerald-100 text-emerald-700 border-emerald-200",
-  "Closed lost": "bg-rose-100 text-rose-700 border-rose-200",
+  Prospecting: "bg-violet-50 text-violet-700 border-violet-200",
+  Qualification: "bg-sky-50 text-sky-700 border-sky-200",
+  "Property Proposal": "bg-indigo-50 text-indigo-700 border-indigo-200",
+  Negotiation: "bg-amber-50 text-amber-800 border-amber-200",
+  "Closed won": "bg-emerald-50 text-emerald-700 border-emerald-200",
+  "Closed lost": "bg-rose-50 text-rose-700 border-rose-200",
 };
 
 export const AVAILABILITY_STYLES: Record<string, string> = {
-  Available: "bg-emerald-100 text-emerald-700 border-emerald-200",
-  Reserved: "bg-purple-100 text-purple-700 border-purple-200",
-  Sold: "bg-rose-100 text-rose-700 border-rose-200",
-  Rented: "bg-blue-100 text-blue-700 border-blue-200",
-  "In negotiation": "bg-amber-100 text-amber-700 border-amber-200",
+  Available: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  Reserved: "bg-purple-50 text-purple-700 border-purple-200",
+  Sold: "bg-rose-50 text-rose-700 border-rose-200",
+  Rented: "bg-sky-50 text-sky-700 border-sky-200",
+  "In negotiation": "bg-amber-50 text-amber-800 border-amber-200",
   Withdrawn: "bg-slate-100 text-slate-700 border-slate-200",
 };
 
 export const BUSINESS_TYPE_STYLES: Record<string, string> = {
   Sale: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  Rent: "bg-blue-50 text-blue-700 border-blue-200",
+  Rent: "bg-sky-50 text-sky-700 border-sky-200",
 };
 
 export const PAYMENT_TYPE_STYLES: Record<string, string> = {
-  "Bank Financing": "bg-blue-50 text-blue-700 border-blue-200",
-  "Personal Financing": "bg-emerald-50 text-emerald-700 border-emerald-200",
+  "Bank Financing": "bg-sky-50 text-sky-700 border-sky-200",
+  "Personal Financing": "bg-teal-50 text-teal-700 border-teal-200",
 };
 
 export const TYPE_COLORS: Record<string, string> = {

@@ -2,9 +2,12 @@ import MapPickerMapbox from "./MapPickerMapbox";
 import MapPickerMapTiler from "./MapPickerMapTiler";
 
 type Props = {
-  onChange: (lat: number, lng: number) => void;
+  onChange?: (lat: number, lng: number) => void;
   initialLat?: number | null;
   initialLng?: number | null;
+  readOnly?: boolean;
+  className?: string;
+  fallbackQuery?: string | null;
 };
 
 // Switch provider via VITE_MAP_PROVIDER=mapbox|maptiler (defaults to maptiler)

@@ -8,7 +8,7 @@ import {
   OpportunitiesFiltersDTO,
   OpportunityResponseDTO,
 } from "../../types/opportunities";
-import { DropdownMenuItem } from "@radix-ui/react-dropdown-menu";
+import { DropdownMenuItem } from "../../components/ui/dropdown";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { EFormMode, ERoles } from "../../assets/enums";
@@ -60,8 +60,10 @@ const OpportunitiesPage = () => {
   };
 
   return (
-    <div className="flex flex-col gap-4 mb-6">
+    <>
       <BaseTable<OpportunityResponseDTO, OpportunitiesFiltersDTO>
+        title="Opportunities"
+        description="Track buyer and tenant demand across your pipeline."
         ref={tableRef}
         onAddClick={onAddClick}
         controller={ENDPOINTS.opportunities.getAll(zoneFilter ?? "")}
@@ -124,7 +126,7 @@ const OpportunitiesPage = () => {
           }}
         />
       )}
-    </div>
+    </>
   );
 };
 

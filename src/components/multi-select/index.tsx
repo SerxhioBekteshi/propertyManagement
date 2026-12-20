@@ -59,10 +59,12 @@ export function MultiSelect({
       {/* Trigger */}
       <div
         onClick={() => setOpen((o) => !o)}
-        className="w-full min-h-[40px] border rounded-xl px-3 py-2 bg-slate-50 cursor-pointer flex flex-wrap gap-2"
+        className={`field flex min-h-[40px] cursor-pointer flex-wrap items-center gap-1.5 py-1.5 ${
+          open ? "border-brand-500 ring-4 ring-brand-500/15" : ""
+        }`}
       >
         {value.length === 0 && (
-          <span className="text-slate-400 text-sm">{placeholder}</span>
+          <span className="text-sm text-slate-400">{placeholder}</span>
         )}
 
         {value.map((v) => {
@@ -70,16 +72,17 @@ export function MultiSelect({
           return (
             <span
               key={v}
-              className="flex items-center gap-1 px-2 py-1 bg-slate-200 rounded-md text-sm"
+              className="flex items-center gap-1 rounded-md border border-brand-200 bg-brand-50 px-2 py-0.5 text-xs font-medium text-slate-800"
             >
               {opt?.label}
               <button
                 type="button"
+                aria-label="Remove"
                 onClick={(e) => {
                   e.stopPropagation();
                   remove(v);
                 }}
-                className="text-slate-500 hover:text-red-500"
+                className="text-slate-400 hover:text-red-500"
               >
                 ×
               </button>
@@ -89,21 +92,21 @@ export function MultiSelect({
       </div>
 
       {open && (
-        <div className="absolute z-50 mt-1 w-full border bg-white rounded-xl shadow overflow-hidden">
-          <div className="px-2 pt-2 pb-1 border-b border-slate-100">
-            <div className="flex items-center gap-2 px-2 py-1.5 bg-slate-50 rounded-lg">
-              <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+        <div className="absolute z-50 mt-1.5 w-full animate-in fade-in-0 zoom-in-95 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-float">
+          <div className="border-b border-slate-100 p-2">
+            <div className="flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5">
+              <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" />
               <input
                 ref={searchRef}
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search..."
-                className="flex-1 text-sm bg-transparent outline-none text-slate-700 placeholder:text-slate-400"
+                className="flex-1 bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400"
               />
             </div>
           </div>
-          <div className="max-h-52 overflow-y-auto py-1">
+          <div className="max-h-56 overflow-y-auto p-1">
             {options
               .filter((o) => o.value)
               .filter((o) =>
@@ -113,20 +116,24 @@ export function MultiSelect({
                 <div
                   key={opt.value}
                   onClick={() => toggle(opt.value)}
-                  className={`px-3 py-2 cursor-pointer text-sm hover:bg-slate-100 flex justify-between items-center ${
-                    value.includes(opt.value) ? "bg-slate-100" : ""
+                  className={`flex cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-sm hover:bg-slate-50 ${
+                    value.includes(opt.value)
+                      ? "bg-brand-50 font-medium text-slate-900"
+                      : "text-slate-700"
                   }`}
                 >
                   <span>{opt.label}</span>
                   {value.includes(opt.value) && (
-                    <span className="text-slate-900 text-xs font-bold">✓</span>
+                    <span className="text-xs font-bold text-brand-700">✓</span>
                   )}
                 </div>
               ))}
             {options.filter((o) =>
               o.label.toLowerCase().includes(search.toLowerCase()),
             ).length === 0 && (
-              <div className="px-3 py-2 text-sm text-slate-400">No results</div>
+              <div className="px-2.5 py-2 text-sm text-slate-400">
+                No results
+              </div>
             )}
           </div>
         </div>

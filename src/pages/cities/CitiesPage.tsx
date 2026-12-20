@@ -52,6 +52,8 @@ export default function CitiesPage() {
   return (
     <>
       <BaseTable<CitiesResponseDTO>
+        title="Cities"
+        description="Manage the cities available across your divisions."
         ref={tableRef}
         controller={ENDPOINTS.cities.getAll}
         columns={columns}
@@ -74,7 +76,7 @@ export default function CitiesPage() {
               width: "fit-content",
             }}
           >
-            <Plus className="mr-2 h-4 w-4" />
+            <Plus className="h-4 w-4" />
             Add City
           </Button>
         }

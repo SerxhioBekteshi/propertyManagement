@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Filter } from "lucide-react";
+import { Filter, X } from "lucide-react";
 import { Button } from "../ui/button";
 import SearchButton from "../search-button";
 import { useEffect, useRef, useState } from "react";
@@ -108,46 +108,48 @@ const TableToolbar = (props: TableToolbarProps) => {
     <>
       <div
         ref={componentRef}
-        className="flex flex-col gap-3 border-b border-gray-200 bg-white p-4"
+        className="flex flex-col gap-4 border-b border-slate-100 bg-card p-4"
       >
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          {showSearch && (
-            <SearchButton onChange={onSearchChange} value={searchValue} />
-          )}
-          <div
-            className={`flex items-center gap-2 ${!showSearch ? "ml-auto" : ""}`}
-          >
-            {renderFilters && isTablet && (
-              <>
+        {(showSearch || addButton || (renderFilters && isTablet)) && (
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            {showSearch && (
+              <SearchButton onChange={onSearchChange} value={searchValue} />
+            )}
+            <div
+              className={`flex items-center gap-2 ${!showSearch ? "ml-auto" : ""}`}
+            >
+              {renderFilters && isTablet && (
                 <Button
                   variant="outline"
-                  className="relative w-fit border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
+                  className="relative w-fit"
                   onClick={handleOpenModal}
                 >
-                  <Filter className="mr-2 h-4 w-4" />
+                  <Filter className="h-4 w-4" />
                   Filters
                   {hasActiveFilters && (
-                    <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-yellow-500" />
+                    <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-white bg-brand-500" />
                   )}
                 </Button>
-              </>
-            )}
-            {addButton}
+              )}
+              {addButton}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Desktop: inline, applies immediately */}
         {renderFilters && !isTablet && (
           <div>
             {renderFilters(filters, handleFiltersChange)}
-            <div className="flex mt-4">
+            <div className="mt-4 flex">
               <Button
-                variant="outline"
+                variant="ghost"
+                size="sm"
                 disabled={activeFiltersCount === 0}
-                className="w-fit h-[34px] px-3 text-xs border-red-200 bg-red-50 text-red-600 hover:bg-red-100 disabled:opacity-50"
+                className="w-fit text-red-600 hover:bg-red-50 hover:text-red-700"
                 onClick={handleReset}
               >
-                Clear {activeFiltersCount > 0 && `(${activeFiltersCount})`}
+                <X className="h-3.5 w-3.5" />
+                Clear filters {activeFiltersCount > 0 && `(${activeFiltersCount})`}
               </Button>
             </div>
           </div>
@@ -166,15 +168,15 @@ const TableToolbar = (props: TableToolbarProps) => {
           onSave={handleApplyDraft}
           footerActions={
             <Button
-              variant="outline"
-              className="w-fit border-red-200 bg-red-50 text-red-600 hover:bg-red-100"
+              variant="ghost"
+              className="w-fit text-red-600 hover:bg-red-50 hover:text-red-700"
               onClick={handleReset}
             >
               Clear
             </Button>
           }
         >
-          <div className="p-3">{renderFilters?.(draft, setDraft)}</div>
+          <div className="p-1">{renderFilters?.(draft, setDraft)}</div>
         </Modal>
       )}
     </>

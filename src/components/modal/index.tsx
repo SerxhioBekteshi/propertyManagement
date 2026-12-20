@@ -8,7 +8,16 @@ import {
   DialogTitle,
 } from "../ui/dialog";
 
-type ModalSize = "sm" | "md" | "lg" | "xl" | "2xl" | "4xl" | "6xl" | "full";
+type ModalSize =
+  | "sm"
+  | "md"
+  | "lg"
+  | "xl"
+  | "2xl"
+  | "4xl"
+  | "6xl"
+  | "7xl"
+  | "full";
 
 interface ModalProps {
   open: boolean;
@@ -72,11 +81,15 @@ const Modal = (props: ModalProps) => {
       <DialogContent
         size={size}
         className={`${
-          fitContentHeight ? "" : "max-h-[90vh]"
+          fitContentHeight
+            ? ""
+            : size === "7xl" || size === "full"
+              ? "max-h-[94vh]"
+              : "max-h-[90vh]"
         } flex flex-col p-0`}
       >
         {/* Header */}
-        <div className="px-6 pt-6 pb-4 border-b">
+        <div className="border-b border-slate-100 px-6 pb-4 pt-5 pr-14">
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
             {descriptionUnderTitle && description && (
@@ -86,14 +99,14 @@ const Modal = (props: ModalProps) => {
         </div>
 
         {/* Content */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4 scrollbar-thin scrollbar-thumb-muted-foreground/30 scrollbar-track-transparent">
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
           {!descriptionUnderTitle && description ? description : children}
         </div>
 
         {/* Footer */}
         {!removeDefaultActions && (
-          <div className="px-6 py-4 border-t backdrop-blur supports-[backdrop-filter]:bg-background/60">
-            <DialogFooter className="flex flex-row justify-end gap-2">
+          <div className="border-t border-slate-100 bg-slate-50/70 px-6 py-3.5">
+            <DialogFooter className="flex flex-row items-center justify-end gap-2">
               {footerActions}
 
               <Button

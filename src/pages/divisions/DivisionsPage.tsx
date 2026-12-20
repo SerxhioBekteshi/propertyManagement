@@ -52,6 +52,8 @@ export default function DivisionsPage() {
   return (
     <>
       <BaseTable<DivisionsResponseDTO>
+        title="Divisions"
+        description="Manage the divisions that group your cities."
         ref={tableRef}
         controller={ENDPOINTS.division.getAll}
         columns={columns}
@@ -74,7 +76,7 @@ export default function DivisionsPage() {
               width: "fit-content",
             }}
           >
-            <Plus className="mr-2 h-4 w-4" />
+            <Plus className="h-4 w-4" />
             Add Division
           </Button>
         }

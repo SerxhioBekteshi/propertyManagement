@@ -1,38 +1,27 @@
 import { ReactNode } from "react";
 
-export type StatColor = "blue" | "emerald" | "indigo" | "slate";
-
 export interface PropertyDetailsStatProps {
   icon?: ReactNode;
   label: string;
   value: ReactNode;
-  color: StatColor;
 }
-
-const colorMap: Record<StatColor, string> = {
-  blue: "bg-blue-50 text-blue-600",
-  emerald: "bg-emerald-50 text-emerald-600",
-  indigo: "bg-indigo-50 text-indigo-600",
-  slate: "bg-slate-50 text-slate-600",
-};
 
 const PropertyDetailsStat = ({
   icon,
   label,
   value,
-  color,
 }: PropertyDetailsStatProps) => {
   return (
-    <div
-      className={`p-4 rounded-2xl ${colorMap[color]} flex flex-col items-center text-center gap-1`}
-    >
-      {icon}
-
-      <p className="text-[10px] font-bold uppercase opacity-70 tracking-tighter">
-        {label}
-      </p>
-
-      <p className="text-lg font-black">{value}</p>
+    <div className="flex min-w-[150px] flex-1 flex-col gap-2 bg-card px-5 py-4">
+      <span className="text-brand-700 [&_svg]:h-5 [&_svg]:w-5">{icon}</span>
+      <div>
+        <p className="text-xl font-semibold leading-tight tracking-tight text-slate-900">
+          {value}
+        </p>
+        <p className="mt-0.5 text-[11px] font-medium uppercase tracking-wider text-slate-400">
+          {label}
+        </p>
+      </div>
     </div>
   );
 };

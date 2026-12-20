@@ -78,8 +78,8 @@ export const FileUploader = ({
 
       <div
         {...getRootProps()}
-        className={`flex items-center justify-center gap-2 w-full h-24 rounded-xl border border-dashed transition cursor-pointer text-xs
-        ${isDragActive ? "border-slate-900 bg-slate-100" : "border-slate-300 hover:bg-slate-50"}
+        className={`flex h-24 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed text-xs transition-colors
+        ${isDragActive ? "border-brand-500 bg-brand-50" : "border-slate-200 bg-slate-50/50 hover:border-brand-400 hover:bg-brand-50/50"}
       `}
       >
         <input {...getInputProps()} />

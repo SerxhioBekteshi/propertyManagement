@@ -39,19 +39,13 @@ import LocationCascadeFields from "./LocationCascadeFields";
 import { ImagesField } from "./ImagesField";
 import { FilesField } from "./FilesField";
 
-const inputClass =
-  "w-full px-3 py-2.5 text-sm text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent placeholder-slate-400 transition-all";
+const inputClass = "field";
 
 const checkboxClass =
   "h-4 w-4 rounded border border-slate-300 accent-slate-900 cursor-pointer";
 
 const getInputClass = (hasError?: boolean) =>
-  `w-full px-3 py-2.5 text-sm text-slate-900 bg-slate-50 border rounded-xl focus:outline-none focus:ring-2 focus:border-transparent placeholder-slate-400 transition-all
-  ${
-    hasError
-      ? "border-red-500 focus:ring-red-500"
-      : "border-slate-200 focus:ring-slate-900"
-  }`;
+  `field ${hasError ? "field-error" : ""}`;
 
 export const PropertyValidationSchema = yup.object({
   // title: yup

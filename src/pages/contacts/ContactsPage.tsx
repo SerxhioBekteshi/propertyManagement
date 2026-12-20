@@ -9,7 +9,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { EFormMode, ERoles } from "../../assets/enums";
 import { ProperyOwnerDTO } from "../../types/properties/propertyOwner";
 import CountryFlag from "../../components/flags/CountryFlag";
-import { DropdownMenuItem } from "@radix-ui/react-dropdown-menu";
+import { DropdownMenuItem } from "../../components/ui/dropdown";
 
 const columns: ColumnConfig[] = [
   { key: "firstName", header: "First Name" },
@@ -68,6 +68,8 @@ export default function ContactsPage() {
   return (
     <>
       <BaseTable<ProperyOwnerDTO>
+        title="Contacts"
+        description="Property owners and leads managed by your team."
         ref={tableRef}
         controller={ENDPOINTS.properties.contacts}
         columns={visibleColumns}

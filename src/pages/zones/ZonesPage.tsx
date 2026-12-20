@@ -52,6 +52,8 @@ export default function ZonesPage() {
   return (
     <>
       <BaseTable<ZonesResponseDTO>
+        title="Zones"
+        description="Manage the zones within each city."
         ref={tableRef}
         onAddClick={onAddClick}
         controller={ENDPOINTS.zones.getAll}
@@ -74,7 +76,7 @@ export default function ZonesPage() {
               width: "fit-content",
             }}
           >
-            <Plus className="mr-2 h-4 w-4" />
+            <Plus className="h-4 w-4" />
             Add Zone
           </Button>
         }

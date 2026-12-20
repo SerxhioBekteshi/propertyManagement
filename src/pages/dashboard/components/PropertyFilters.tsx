@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState } from "react";
-import { Search } from "lucide-react";
+import { SlidersHorizontal, X } from "lucide-react";
 import {
   PROPERTY_AVAILABILITY_OPTIONS,
   PROPERTY_BUSINESS_TYPE_OPTIONS,
@@ -56,8 +56,7 @@ export default function PropertyFilters({
     onChange(INITIAL_FILTERS);
   };
 
-  const inputStyle =
-    "w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-slate-300 focus:bg-white transition-all placeholder:text-slate-400 shadow-sm";
+  const inputStyle = "field";
 
   // Desktop fields — apply immediately on change
   const desktopFilterFields = (
@@ -255,72 +254,74 @@ export default function PropertyFilters({
     </>
   );
 
+  const clearButton = (
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={clearFilters}
+      className="text-red-600 hover:bg-red-50 hover:text-red-700"
+    >
+      <X className="h-3.5 w-3.5" />
+      Clear
+      <span className="rounded-full bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-red-700">
+        {countActiveFilters()}
+      </span>
+    </Button>
+  );
+
   return (
-    <div className="relative z-10 bg-white/95 backdrop-blur-md p-2 shadow-sm border-b border-slate-200 rounded-2xl border">
-      <div className="max-w-screen p-4 mx-auto">
-        {/* MOBILE FILTER + CLEAR BUTTONS */}
-        <div className="md:hidden flex items-center gap-2 mb-3 ">
-          <Button
-            onClick={() => {
-              setDraft(filters); // sync draft with current applied filters
-              setFiltersOpen(true);
-            }}
-            className="flex-1  flex items-center justify-center gap-2 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-sm"
+    <div className="surface relative z-10 p-4 sm:p-5">
+      {/* MOBILE FILTER + CLEAR BUTTONS */}
+      <div className="flex items-center gap-2 md:hidden">
+        <Button
+          onClick={() => {
+            setDraft(filters); // sync draft with current applied filters
+            setFiltersOpen(true);
+          }}
+          className="flex-1"
+        >
+          <SlidersHorizontal className="h-4 w-4" />
+          Filters
+          {countActiveFilters() > 0 && (
+            <span className="rounded-full bg-brand-500 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-slate-900">
+              {countActiveFilters()}
+            </span>
+          )}
+        </Button>
+
+        {countActiveFilters() > 0 && clearButton}
+      </div>
+
+      {/* DESKTOP GRID */}
+      <div className="hidden gap-x-3 gap-y-4 md:grid md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+        {desktopFilterFields}
+      </div>
+
+      {/* ORDER BY + CLEAR */}
+      <div className="mt-4 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between md:mt-5 md:border-t md:border-slate-100 md:pt-4">
+        <div className="flex w-full items-center gap-3 sm:w-auto">
+          <label
+            htmlFor="property-order-by"
+            className="shrink-0 text-xs font-medium text-slate-500"
           >
-            <Search className="w-4 h-4" />
-            Filters
-          </Button>
-
-          {countActiveFilters() > 0 && ( // ✅ Add this condition
-            <Button
-              onClick={clearFilters}
-              className="relative  px-4 flex items-center justify-center rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs font-semibold hover:bg-red-100 transition"
-            >
-              Clear
-              <span className="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow">
-                {countActiveFilters()}
-              </span>
-            </Button>
-          )}
+            Sort by
+          </label>
+          <select
+            id="property-order-by"
+            value={filters.orderBy}
+            onChange={(e) => update("orderBy", e.target.value)}
+            className="field w-full sm:min-w-[200px]"
+          >
+            <option value="newest">Newest listings</option>
+            <option value="oldest">Oldest listings</option>
+            <option value="price_asc">Price (Low to High)</option>
+            <option value="price_desc">Price (High to Low)</option>
+          </select>
         </div>
 
-        {/* DESKTOP GRID */}
-        <div className="hidden md:grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
-          {desktopFilterFields}
-
-          {countActiveFilters() > 0 && ( // ✅ Add this condition
-            <div className="flex items-end gap-2">
-              <Button
-                onClick={clearFilters}
-                className="relative  px-4 flex items-center justify-center rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs font-semibold hover:bg-red-100 transition"
-              >
-                Clear
-                <span className="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow">
-                  {countActiveFilters()}
-                </span>
-              </Button>
-            </div>
-          )}
-        </div>
-
-        {/* ORDER BY */}
-        <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-          <div className="flex flex-col w-full sm:w-auto">
-            <label className="text-xs font-bold text-slate-800 uppercase mb-1">
-              Order By
-            </label>
-            <select
-              value={filters.orderBy}
-              onChange={(e) => update("orderBy", e.target.value)}
-              className="text-sm bg-white border border-slate-300 rounded-md px-3 py-2 min-w-[200px]"
-            >
-              <option value="newest">Newest listings</option>
-              <option value="oldest">Oldest listings</option>
-              <option value="price_asc">Price (Low to High)</option>
-              <option value="price_desc">Price (High to Low)</option>
-            </select>
-          </div>
-        </div>
+        {countActiveFilters() > 0 && (
+          <div className="hidden md:block">{clearButton}</div>
+        )}
       </div>
 
       {/* MOBILE MODAL */}
@@ -339,17 +340,15 @@ export default function PropertyFilters({
         footerActions={
           countActiveFilters() > 0 && (
             <Button
+              variant="ghost"
               onClick={() => {
                 setDraft(INITIAL_FILTERS);
                 onChange(INITIAL_FILTERS);
                 setFiltersOpen(false);
               }}
-              className="relative px-4 flex items-center justify-center rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs font-semibold hover:bg-red-100 transition"
+              className="text-red-600 hover:bg-red-50 hover:text-red-700"
             >
-              Clear
-              <span className="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow">
-                {countActiveFilters()}
-              </span>
+              Clear ({countActiveFilters()})
             </Button>
           )
         }

@@ -17,12 +17,12 @@ export function Spinner({
 }: SpinnerProps) {
   return (
     <div
-      className={`flex items-center justify-center ${
-        fullScreen ? "fixed inset-0 z-50 bg-white/50" : "w-full h-full"
+      className={`flex items-center justify-center py-8 ${
+        fullScreen ? "fixed inset-0 z-50 bg-white/60 backdrop-blur-sm" : "w-full h-full"
       }`}
     >
       <span
-        className={`animate-spin rounded-full border-current border-t-transparent ${sizeMap[size]} ${className}`}
+        className={`animate-spin rounded-full border-slate-200 border-t-brand-600 ${sizeMap[size]} ${className}`}
         role="status"
         aria-label="Loading"
       />
