@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { StyleSpecification } from "maplibre-gl";
 import Map, {
   Marker,
   NavigationControl,
@@ -48,9 +49,28 @@ export default function MapPickerMapTiler({
       ? "streets"
       : "hybrid",
   );
-  const mapStyle = `https://api.maptiler.com/maps/${
-    mapType === "hybrid" ? "hybrid-v4" : "streets-v2"
-  }/style.json?key=${MAPTILER_KEY}`;
+  // Pre-rendered image tiles (labels included) instead of the vector style:
+  // they don't depend on web workers or font downloads, so labels always show.
+  const mapStyle = useMemo<StyleSpecification>(() => {
+    const [mapId, ext] =
+      mapType === "hybrid" ? ["hybrid-v4", "jpg"] : ["streets-v2", "png"];
+    return {
+      version: 8,
+      sources: {
+        base: {
+          type: "raster",
+          tiles: [
+            `https://api.maptiler.com/maps/${mapId}/256/{z}/{x}/{y}@2x.${ext}?key=${MAPTILER_KEY}`,
+          ],
+          tileSize: 256,
+          maxzoom: 20,
+          attribution:
+            '&copy; <a href="https://www.maptiler.com/copyright/" target="_blank">MapTiler</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a>',
+        },
+      },
+      layers: [{ id: "base", type: "raster", source: "base" }],
+    };
+  }, [mapType]);
 
   // Unique key forces MapLibre to remount fresh each time this component mounts
   const [mapKey] = useState(() => Date.now());
